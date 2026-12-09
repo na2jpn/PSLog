@@ -60,7 +60,7 @@ class SentExchangeTests(unittest.TestCase):
         repo = Repository(tmp.name)
         path = repo.path_for('JX1XXX', '', '2026-12-06')
         for i, value in enumerate(values):
-            qso = QSO('2026-12-06', f'10:{i:02}', '7', 'CW', 'JA1AA'+chr(65+i),
+            qso = QSO('2026-12-06', f'10:{i:02}', '7', 'CW', 'JA1A'+chr(65+i//26)+chr(65+i%26),
                       '599', '599', 'Japan', 'Soka Japan', compose('TK004', value), '')
             repo.open(path).append(qso)
         d = ContestDialog(repo, 'JX1XXX')
@@ -111,6 +111,32 @@ class SentExchangeTests(unittest.TestCase):
         self.assertEqual([d.draft[key(row)]['sent'] for row in d.selection.rows], ['ST001','',''])
         self.assertIn('空欄 2件',d.status.text())
         self.assertEqual(path.read_bytes(),original)
+
+    def test_kcwa_checked_counterparts_allow_empty_per_qso_metadata(self):
+        d,path=self.dialog([f'ST{i:03} 7.012' for i in range(1,28)])
+        r=rule('kcwa_cw',2026);c=next(c for c in r['event']['categories'] if c['id']=='B7')
+        for row in d.selection.rows:d.draft[key(row)].update(status='確認済み')
+        d.fill_sent_from_rmks2(ask=False)
+        ctx=dict(category='B7',station_type='individual',power=5,entry_categories=['B7'],
+                 flags={f:True for f in r['event']['required_flags']+c['required_flags']},
+                 declarations={'own_region':'ST','location':'Soka Saitama Japan'})
+        values=entries(d.selection,d.draft);before=deepcopy(values);original=path.read_bytes()
+        result=score(r,values,ctx)
+        self.assertEqual((result.points,result.multi1,result.total),(27,1,27),result.problems)
+        self.assertEqual(values,before)
+        for row in d.selection.rows:
+            self.assertFalse(d.draft[key(row)].get('country'))
+            self.assertFalse(d.draft[key(row)].get('other_station'))
+        info=dict(contest=r['name'],category=c.get('submission_code',c['id']),categoryname=c['name'],
+                  name='試験',address='試験住所',power='5',date='2026-12-10',signature='試験',oath=True,
+                  zone='JST',email='test@example.com',opplace='Soka Saitama Japan')
+        output=plan(d.selection,r,d.draft,'JARL R1.0',info,context=ctx).preview()
+        self.assertIn('599ST001',output);self.assertIn('<TOTALSCORE>27</TOTALSCORE>',output)
+        self.assertEqual(path.read_bytes(),original)
+        for conflict in [{'country':'DL'},{'other_station':'club'},{'other_station':'special'}]:
+            with self.subTest(conflict=conflict):self.assertIsNone(score(r,[dict(values[0],**conflict)],ctx).total)
+        unchecked=deepcopy(ctx);unchecked['flags'][c['required_flags'][0]]=False
+        self.assertIsNone(score(r,values,unchecked).total)
 
     def test_kcwa_export_uses_real_serials_and_correct_edition_name(self):
         d, path = self.dialog(['ST001 7.012','ST002','ST004 7.023MHz'])

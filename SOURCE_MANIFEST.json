@@ -4,8 +4,8 @@
   "version": "1.26",
   "status": "CANONICAL_FULL_SOURCE",
   "created_at": "2026-12-10",
-  "base_github_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
-  "base_github_tree": "b9320497a6bdb69ed3e916b1bdb52e441f7bdf19",
+  "base_github_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
+  "base_github_tree": "9d4677a8814e8a57a447ad8350be6b591e624b1a",
   "integrates": [
     "1.22 canonical with FIX1 and All Osaka correction",
     "QRP Club 2026 r2 official name",
@@ -26,28 +26,30 @@
     "Ten officially published 2027 annual definitions, packs and source receipts; old annual editions preserved",
     "Kyoto 2027 band windows and newcomer boundaries; Toyama 1978 municipalities and PDF round; Hyogo QRP CW exception",
     "NYP initial period set to 2027; saved workspace input preserved",
-    "User-facing 1.25 history omits developer build-script rename"
+    "User-facing 1.25 history omits developer build-script rename",
+    "1.26 FIX1: KCWA checked domestic-individual counterpart confirmation applies to missing per-QSO metadata; explicit conflicts remain errors"
   ],
   "verification": {
     "version": "1.26",
     "date": "2026-12-10",
-    "base_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
+    "base_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
     "python": "3.12.16",
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
     "pyside": "6.8.3",
     "qt_platform": "offscreen",
     "command": "python -m unittest discover -q",
     "full_suite": {
-      "tests": 1195,
-      "seconds": 36.79,
+      "tests": 1196,
+      "seconds": 37.154,
       "result": "OK",
       "exit_code": 0
     },
     "targeted": {
-      "tests": 11,
+      "tests": 12,
       "category_cases": 259,
       "result": "OK",
-      "exit_code": 0
+      "exit_code": 0,
+      "kcwa_empty_metadata_qsos": 27
     },
     "python_syntax_files": 395,
     "annual_rule_files": 102,
@@ -61,7 +63,8 @@
       "v1.26_exchange_800.png",
       "v1.26_toyama_2027.png"
     ],
-    "windows_executable_build_performed": false
+    "windows_executable_build_performed": false,
+    "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged"
   },
   "files": {
     ".gitattributes": {
@@ -77,12 +80,12 @@
       "sha256": "16322d71a1d36795a707cd063d270b8e8a6afa87fb1d56aee06a7b9a9fc08f2b"
     },
     "CANONICAL_README.md": {
-      "bytes": 1723,
-      "sha256": "6441db7dd7b833e977082f042d60fd6da53297379274eb140c4d0e2fa30ae0b9"
+      "bytes": 2035,
+      "sha256": "2648afdea4b7f6461eff8aee7a36fa32773ef40f47566c9dfce11f7cca915308"
     },
     "CHANGELOG.md": {
-      "bytes": 36307,
-      "sha256": "3b6409094f28cebc005de230c32eb61cb5adefd5d79914a1511eeea5e9689818"
+      "bytes": 36472,
+      "sha256": "0b0e2abc5d02cd7b49fe9f23eac2d3867284fe6bb0f8c81dec0f9b3e1a5ec880"
     },
     "FIX1_README.md": {
       "bytes": 973,
@@ -141,8 +144,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "README.md": {
-      "bytes": 14582,
-      "sha256": "479cbde80279327a9baa3864684dae01ab64e17f34dc37e8aeca6a50e70548cb"
+      "bytes": 14747,
+      "sha256": "e6c687b1aced9cc5e79f2d10cc9c608bf1b2025c0d8c23f2660cdb154816f850"
     },
     "RELEASE_NOTES_1.20.md": {
       "bytes": 2664,
@@ -169,8 +172,8 @@
       "sha256": "c02dd2bd7ec6cf6c0977871db86a8b59b53fa993e1722dac8117da2114af129d"
     },
     "RELEASE_NOTES_1.26.md": {
-      "bytes": 934,
-      "sha256": "72db52e066f2d44f80321c1c415cc4207b06707c15e854aab596e7cb68d61822"
+      "bytes": 1099,
+      "sha256": "f641a5b78166f18731e6faaf30516643e9ceecc0267ebcfa52687b52e555de11"
     },
     "SAVE_LOCATION.md": {
       "bytes": 1623,
@@ -181,8 +184,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "USER_GUIDE.txt": {
-      "bytes": 30948,
-      "sha256": "e036fe2e292b1aa0080239f8a5f67e26b670dc61e6bc8b58bf5bbf7843cbc343"
+      "bytes": 31292,
+      "sha256": "98135f05dbb0cddaaa293b884fa7ccbf4a6faa1d3d33d30dc1ffa075ac3695a4"
     },
     "WINDOWS_BUILD.md": {
       "bytes": 6825,
@@ -1293,8 +1296,8 @@
       "sha256": "136f0db0e4dc20ace73b416323d9a9bec515f303caa958f291b2128c1d4a1bc4"
     },
     "contest_final9.py": {
-      "bytes": 16526,
-      "sha256": "652d71f41aa6b319f16e60904dc5dd37844843cea58d44633f2ac62cefcbd467"
+      "bytes": 17216,
+      "sha256": "c7c22945160d438d0c5bfd7a01e1422fc831b68bd469dce5b1b7f1effc32b566"
     },
     "contest_guidance.py": {
       "bytes": 1456,
@@ -2113,8 +2116,8 @@
       "sha256": "e660af72713dac5a0ac71c54cd84c9d3eba0796f76fcd359f3f44fb166f8fc14"
     },
     "docs/VALIDATION_1.26.md": {
-      "bytes": 2634,
-      "sha256": "04d2959077dc7f12eac81249c9b346040fcb1a51a5cce51384f2fc452c36ad70"
+      "bytes": 3197,
+      "sha256": "271bf91b69e0cedc552fffe1397bbc51988e25ae5bfd3484dd36524f14eb5b70"
     },
     "docs/activity-research/AJA_STAGE9_SOURCES.md": {
       "bytes": 1025,
@@ -4501,8 +4504,8 @@
       "sha256": "e2105378e5606150987435c5fd08187d54e1b952dc6c6d278acf1ffef41f2341"
     },
     "docs/validation/v1.26_unittest.json": {
-      "bytes": 922,
-      "sha256": "a82abf31dedbba8d95489b71e8d731af67aaf2f230573bcd667bde0cdddabf6d"
+      "bytes": 1103,
+      "sha256": "388dca6110e2a4af6e8344a82b30333cd228b34ea54249f37fbfe2d2449e58de"
     },
     "docs/validation/ver1.17/baseline_native_summary.json": {
       "bytes": 806,
@@ -4649,8 +4652,8 @@
       "sha256": "139a5558512c3d81cfeb3a7b39db53435346388dca4360e1525799bed12687f4"
     },
     "meta/UPDATE_HISTORY.txt": {
-      "bytes": 30295,
-      "sha256": "7633513d34b9afa10773da2972165a6bd984276491d94baf5ca19b54af370640"
+      "bytes": 30460,
+      "sha256": "5618c798ac89306660c296ef512f5eff6ee19c80b4eb2468b3db50e72f3e875d"
     },
     "mode_text.py": {
       "bytes": 1297,
@@ -5505,8 +5508,8 @@
       "sha256": "1823453aaaac7e6d53c486012fffcd6019e8af5e48c70a2caf35ede223cc4021"
     },
     "test_v126.py": {
-      "bytes": 17852,
-      "sha256": "ce6eb68c2e9977ae0f665ca4bb1c9543af28329e43ada3b59260ff8ef7591c7f"
+      "bytes": 19809,
+      "sha256": "fbe3051dcd3e6d4d79987fcfdff106efabf8cc1b10526ae4262b01d15aacdfd1"
     },
     "test_v22.py": {
       "bytes": 1359,

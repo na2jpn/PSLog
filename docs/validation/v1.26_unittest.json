@@ -1,23 +1,24 @@
 {
   "version": "1.26",
   "date": "2026-12-10",
-  "base_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
+  "base_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
   "python": "3.12.16",
   "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
   "pyside": "6.8.3",
   "qt_platform": "offscreen",
   "command": "python -m unittest discover -q",
   "full_suite": {
-    "tests": 1195,
-    "seconds": 36.79,
+    "tests": 1196,
+    "seconds": 37.154,
     "result": "OK",
     "exit_code": 0
   },
   "targeted": {
-    "tests": 11,
+    "tests": 12,
     "category_cases": 259,
     "result": "OK",
-    "exit_code": 0
+    "exit_code": 0,
+    "kcwa_empty_metadata_qsos": 27
   },
   "python_syntax_files": 395,
   "annual_rule_files": 102,
@@ -31,5 +32,6 @@
     "v1.26_exchange_800.png",
     "v1.26_toyama_2027.png"
   ],
-  "windows_executable_build_performed": false
+  "windows_executable_build_performed": false,
+  "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged"
 }

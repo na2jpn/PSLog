@@ -24,10 +24,15 @@ def prepare_row(e,c,v,ctx):
     d=ctx.get('declarations',{});local=e['regional'].get('local_a',[]);outside=e['regional'].get('local_b',[])
     if kind=='kcwa':
         from contest_last6 import rst
-        if not domestic(v.get('country')):raise ValueError('KCWAは国内個人局との交信だけです。相手運用国を確認してください。')
+        confirmed=any('国内個人局のみ、相手も個人局。' in flag and ctx.get('flags',{}).get(flag) is True for flag in c.get('required_flags',[]))
+        country=v.get('country')
+        if country and not domestic(country):raise ValueError('KCWAは国内個人局との交信だけです。入力された相手運用国を確認してください。')
+        if not country and not confirmed:raise ValueError('参加部門・運用条件で「国内個人局のみ、相手も個人局」を確認するか、交信情報の相手運用国を入力してください。')
         rst(v);own,_=number(v.get('sent'),local);region,_=number(v.get('exchange'),local)
         if own!=d.get('own_region','').upper():raise ValueError('送信略称と自局地域が異なります。')
-        if v.get('other_station')!='individual':raise ValueError('KCWAの相手局は国内個人局であることを交信情報欄で確認してください。')
+        other=v.get('other_station')
+        if other and other!='individual':raise ValueError('KCWAの相手局は国内個人局に限ります。入力された相手局種を確認してください。')
+        if not other and not confirmed:raise ValueError('参加部門・運用条件で「国内個人局のみ、相手も個人局」を確認するか、交信情報の相手局種を入力してください。')
         v['area']=region;v['_computed_points']=1;return
     if kind=='shizuoka':
         from contest_last6 import rst
