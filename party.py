@@ -7,7 +7,7 @@ from qsl_marks import TOKEN
 from remarks_sections import primary
 from activity_values import band_value,mode_group,norm
 PARTIES={
- 'nyp':('QSO パーティ NYP（JARL）','2026','202601020900','202601072100'),
+ 'nyp':('QSO パーティ NYP（JARL）','2027','202701020900','202701072100'),
  'hamtte_spring':('JARD HAMtte交信パーティー 春','2025','202505030000','202505182359'),
  'hamtte_summer':('JARD HAMtte交信パーティー 夏','2025','202508090000','202508242359'),
  'hamtte_winter':('JARD HAMtte交信パーティー 冬','2025','202501110000','202501262359'),

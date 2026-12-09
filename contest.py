@@ -2,7 +2,17 @@
 import re,unicodedata
 from sota_export import select as single_select
 from qsl_marks import TOKEN
-from remarks_sections import primary
+from remarks_sections import primary,split_for_ui
+
+def sent_from_rmks2(remarks):
+    """Use the recorded exchange, removing only appended radio frequencies.
+
+    Serial numbers are never generated here. Bare integers (including zero
+    padding) belong to the exchange; radio autoset appends a decimal MHz token.
+    """
+    text=split_for_ui(remarks)[1].strip()
+    frequency=r'(?:[0-9]+(?:\.[0-9]+)?\s*(?:MHz|GHz|kHz)|[0-9]+\.[0-9]+)'
+    return re.sub(r'(?:^|\s)'+frequency+r'(?:\s+'+frequency+r')*\s*$', '',text,flags=re.I).rstrip() if text else ''
 
 FORMATS=('JARL R1.0','JARL R2.1','Cabrillo','zLog令和版CSV','所定様式PDF')
 def candidates(remarks,filter_text=''):

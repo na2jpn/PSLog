@@ -253,7 +253,7 @@
         "JARL R1.0"
       ],
       "zone": "JST",
-      "contest": "第42回KCWA CWコンテスト",
+      "contest": "第43回KCWA CWコンテスト",
       "instructions": "2026年第43回。JARL R1.0、実交換RST＋KCJ略称＋帯域別連番（001開始）。単帯でも他帯チェックログを添付。部門名を出力。kcwa2026@kcwa.sakura.ne.jp と jq3dgt@jarl.com の両方へ、件名は自局コールのみ。締切2026-12-31。Web受付は公式ページで確認。自動提出しません。",
       "order": "band_time"
     },

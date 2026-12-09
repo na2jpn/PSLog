@@ -8,7 +8,7 @@ from contest_station import check_submission
 
 class Release106Tests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(VERSION,'1.25')
+        self.assertEqual(VERSION,'1.26')
 
     def test_submission_footer_actions_are_owned_by_wizard_footer(self):
         submit = Path('contest_submit_ui.py').read_text(encoding='utf-8')
@@ -23,8 +23,10 @@ class Release106Tests(unittest.TestCase):
         expected = {
             'all_chiba_2026.txt',
             'all_hyogo_2026.txt',
+            'all_hyogo_2027.txt',
             'kcj_2026.txt',
             'kcj-topband_2026.txt',
+            'kcj-topband_2027.txt',
         }
         actual = set()
         for path in Path('config/rules').glob('*.txt'):

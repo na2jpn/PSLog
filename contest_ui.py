@@ -10,7 +10,7 @@ from search_ui import button
 from search import file_identity,hits_to_rows
 from remarks_sections import primary
 from storage import StorageError,VERSION
-from contest import FORMATS,select_logs,candidates,entries
+from contest import FORMATS,select_logs,candidates,entries,sent_from_rmks2
 from contest_rules import RuleStore,score,score_steps,default_rule,manual_score
 from rule_view_data import is_contest_rule
 from contest_rule_ui import RulesDialog,RuleEditor
@@ -72,13 +72,16 @@ class ContestDialog(SafeDialog):
             self.imported_note.setText(f'【ログ検索結果を使用中】 チェック済み {len(self.imported_hits):,}交信をそのまま提出候補に使用します。対象ログ・期間・RMKS・バンド/モードの再指定は行いません。\n右下の「対象を読み込んで次へ」で交信ナンバーの確認へ進んでください。')
             self.imported_note.setStyleSheet('color:#0b5fa5; font-weight:600;');source_outer.addStretch(1)
         w=QWidget();v=QVBoxLayout(w);self.stack.addWidget(w)
-        send_note=QLabel('同じ送信ナンバーを全交信で使うコンテストは、ここへ入力して一括設定します。\n交信ごとに送信ナンバーが変わる場合は、下の「送信番号」を個別に確認・修正してください。')
+        send_note=QLabel('同じ送信ナンバーを全交信で使う場合は、ここへ入力して一括設定します。\nST001など交信ごとに変わる番号をRMKS2に記録している場合は、「RMKS2を送信ナンバーとして全て入れる」を押してください。')
         send_note.setWordWrap(True);send_note.setStyleSheet('color:#44515a; padding-bottom:1px;');v.addWidget(send_note)
         send_arrow=QLabel('↓↓↓');send_arrow.setSizePolicy(QSizePolicy.Policy.Preferred,QSizePolicy.Policy.Fixed);send_arrow.setStyleSheet('color:#44515a; padding:0 0 0 2px;');v.addWidget(send_arrow)
         send_form=QFormLayout();self.sent=QLineEdit();self.sent.setPlaceholderText('例：09009 / PM95 / 001A')
         send_row=QWidget();send_layout=QHBoxLayout(send_row);send_layout.setContentsMargins(0,0,0,0);send_layout.setSpacing(6)
         send_layout.addWidget(self.sent,1);send_layout.addWidget(button('空欄の送信番号へ一括設定',self.fill_sent))
         send_form.addRow('自局のコンテストナンバー（共通送信番号）',send_row);v.addLayout(send_form)
+        self.rmks2_sent_button=button('RMKS2を送信ナンバーとして全て入れる',self.fill_sent_from_rmks2)
+        self.rmks2_sent_button.setToolTip('各交信のRMKS2から実際に送信した番号を取り込みます。末尾の無線機周波数は除き、連番の振り直しは行いません。')
+        v.addWidget(self.rmks2_sent_button)
         rmks_actions=QHBoxLayout()
         self.reextract_button=button('受信ナンバー候補をRMKSから再抽出',self.extract)
         self.rmks_all_button=button('RMKSを受信ナンバーとして全て入れる',self.fill_received_from_rmks)
@@ -428,12 +431,27 @@ class ContestDialog(SafeDialog):
             d=self.draft.setdefault(key(row),{})
             if not d.get('sent'):d['sent']=value
         self.draw();self.result=None
+    def fill_sent_from_rmks2(self,*args,ask=True):
+        if not self.selection:return
+        rows=getattr(self,'review_rows',self.selection.rows)
+        if ask:
+            text=(f'対象 {len(rows):,}交信の送信ナンバーを、各QSOのRMKS2から取り込んで上書きします。\n'
+                  'RMKS2が空欄、または周波数のみの交信は、送信番号も空欄になります。\n'
+                  '末尾の周波数は除き、記録された番号をそのまま使用します。元ログは変更しません。\n\n実行しますか？')
+            if QMessageBox.question(self,'RMKS2を送信ナンバーとして一括設定',text,QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
+        filled=0
+        for row in rows:
+            value=sent_from_rmks2(row[1].remarks)
+            self.draft.setdefault(key(row),{})['sent']=value
+            filled+=bool(value)
+        self.draw();self.result=None;self.navigate()
+        self.status.setText(f'RMKS2から送信番号を {filled:,}件取り込みました。空欄 {len(rows)-filled:,}件。')
     def fill_received_from_rmks(self,*args,ask=True):
         if not self.selection:return
         rows=getattr(self,'review_rows',self.selection.rows)
         if ask:
             text=(f'対象 {len(rows):,}交信の受信ナンバーを、各QSOのRMKS内容でそのまま上書きします。\n\n'
-                  '規約に合う値かどうかを自動抽出せずに設定する自己責任機能です。\n'
+                  '受信番号の候補抽出は行わず、RMKS全体を設定します（RMKS2以降は含みません）。\n'
                   '元のPSLogログのRMKSは変更しません。\n\n実行しますか？')
             if QMessageBox.question(self,'RMKSを受信ナンバーとして一括設定',text,QMessageBox.Yes|QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:return
         try:rule=self.active_rule()

@@ -1,11 +1,11 @@
 {
-  "schema": 25,
+  "schema": 26,
   "project": "PSLog",
-  "version": "1.25",
+  "version": "1.26",
   "status": "CANONICAL_FULL_SOURCE",
-  "created_at": "2026-11-24",
-  "base_github_commit": "51a5ecbc2d81c5e5c3b3ddcb12a3383dad809719",
-  "base_github_tree": "1f0bf2f3925a9c09855d738915faae507f2c2ab2",
+  "created_at": "2026-12-10",
+  "base_github_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
+  "base_github_tree": "b9320497a6bdb69ed3e916b1bdb52e441f7bdf19",
   "integrates": [
     "1.22 canonical with FIX1 and All Osaka correction",
     "QRP Club 2026 r2 official name",
@@ -20,47 +20,53 @@
     "Contest screen guidance cleanup; annual rules reminder retained",
     "Date-year explanation beside current log file",
     "Build script renamed windows.ps1; existing signing workflow retained",
-    "Reference data canonical-byte preservation for Git checkouts"
+    "Reference data canonical-byte preservation for Git checkouts",
+    "1.26 RMKS2 recorded sent exchanges in contest submission; trailing radio frequencies excluded; no serial regeneration",
+    "KCWA CW 2026 submission name corrected to 43rd edition",
+    "Ten officially published 2027 annual definitions, packs and source receipts; old annual editions preserved",
+    "Kyoto 2027 band windows and newcomer boundaries; Toyama 1978 municipalities and PDF round; Hyogo QRP CW exception",
+    "NYP initial period set to 2027; saved workspace input preserved",
+    "User-facing 1.25 history omits developer build-script rename"
   ],
   "verification": {
-    "version": "1.25",
-    "date": "2026-11-24",
-    "base_commit": "51a5ecbc2d81c5e5c3b3ddcb12a3383dad809719",
-    "python": "3.12.14",
-    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "version": "1.26",
+    "date": "2026-12-10",
+    "base_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
     "pyside": "6.8.3",
     "qt_platform": "offscreen",
+    "command": "python -m unittest discover -q",
     "full_suite": {
-      "tests": 1184,
-      "seconds": 50.111,
+      "tests": 1195,
+      "seconds": 36.79,
       "result": "OK",
       "exit_code": 0
     },
-    "targeted_final": {
-      "tests": 38,
+    "targeted": {
+      "tests": 11,
+      "category_cases": 259,
       "result": "OK",
       "exit_code": 0
     },
-    "final_layout_recheck": {
-      "tests": 15,
-      "result": "OK",
-      "exit_code": 0
-    },
-    "python_syntax_files": 393,
+    "python_syntax_files": 395,
+    "annual_rule_files": 102,
+    "new_2027_definitions": 10,
     "reference_db_hashes_verified": true,
+    "old_editions_preserved_except_kcwa_2026_submission_name": true,
     "license_documents_unchanged": true,
-    "windows_ps1_utf8_bom": true,
+    "windows_ps1_unchanged": true,
     "screens_reviewed": [
-      "contest mode at 1145x810",
-      "contest overview",
-      "small screen wrapping"
+      "v1.26_exchange_1130.png",
+      "v1.26_exchange_800.png",
+      "v1.26_toyama_2027.png"
     ],
     "windows_executable_build_performed": false
   },
   "files": {
     ".gitattributes": {
-      "bytes": 131,
-      "sha256": "5dcfa24cb9b8902e8009c75bea3eeddf27932ff06c12241b223a7b8bc3842285"
+      "bytes": 242,
+      "sha256": "f6d2c0d007a3e63d53e3bdb9d948ee9916c3fcc14ee02643748a4c2185345299"
     },
     ".gitignore": {
       "bytes": 151,
@@ -71,12 +77,12 @@
       "sha256": "16322d71a1d36795a707cd063d270b8e8a6afa87fb1d56aee06a7b9a9fc08f2b"
     },
     "CANONICAL_README.md": {
-      "bytes": 1847,
-      "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
+      "bytes": 1723,
+      "sha256": "6441db7dd7b833e977082f042d60fd6da53297379274eb140c4d0e2fa30ae0b9"
     },
     "CHANGELOG.md": {
-      "bytes": 35549,
-      "sha256": "da6c1cdceef0046bb50f92a7552300b3345c5f97870412011cd0dd82cec49646"
+      "bytes": 36307,
+      "sha256": "3b6409094f28cebc005de230c32eb61cb5adefd5d79914a1511eeea5e9689818"
     },
     "FIX1_README.md": {
       "bytes": 973,
@@ -135,8 +141,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "README.md": {
-      "bytes": 13835,
-      "sha256": "417d5eb6b5504c977734d0f4c151542a30cafa538412bc4a907c5831a3f8910e"
+      "bytes": 14582,
+      "sha256": "479cbde80279327a9baa3864684dae01ab64e17f34dc37e8aeca6a50e70548cb"
     },
     "RELEASE_NOTES_1.20.md": {
       "bytes": 2664,
@@ -159,8 +165,12 @@
       "sha256": "7426e87845fe1c3b6b085cc962a65363d07dd00c723a22e5fb38fe2b7daf6694"
     },
     "RELEASE_NOTES_1.25.md": {
-      "bytes": 1004,
-      "sha256": "b1ea3df6a2c1db30490352ac8c37f14f15a7aaa6b2dd856668da44e8bc2b8a23"
+      "bytes": 808,
+      "sha256": "c02dd2bd7ec6cf6c0977871db86a8b59b53fa993e1722dac8117da2114af129d"
+    },
+    "RELEASE_NOTES_1.26.md": {
+      "bytes": 934,
+      "sha256": "72db52e066f2d44f80321c1c415cc4207b06707c15e854aab596e7cb68d61822"
     },
     "SAVE_LOCATION.md": {
       "bytes": 1623,
@@ -171,12 +181,12 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "USER_GUIDE.txt": {
-      "bytes": 30571,
-      "sha256": "9780aaf4aa54a4cc9eb0b24aa7110a1b77e665e812aa67de3e38793261377757"
+      "bytes": 30948,
+      "sha256": "e036fe2e292b1aa0080239f8a5f67e26b670dc61e6bc8b58bf5bbf7843cbc343"
     },
     "WINDOWS_BUILD.md": {
       "bytes": 6825,
-      "sha256": "b47f0dc16635ce3a8e90f7864a2003001f389660c7f92723d5a49f610435f513"
+      "sha256": "1ea3c3aadb6f308605497a7fe8d28fe043df87bc826085be93b36abb28a172e7"
     },
     "WINDOWS_CHECKLIST.txt": {
       "bytes": 8135,
@@ -362,6 +372,10 @@
       "bytes": 1513,
       "sha256": "d5354e59f021aff48925e0277eeaafe7e06ca527c7100598f4c2db2c48727420"
     },
+    "config/db/contest/all_hyogo_2027.json": {
+      "bytes": 1620,
+      "sha256": "531c16a320ad68aa6288765113d65f3b21ca1500c5f5e0077be8e254ff698ac1"
+    },
     "config/db/contest/all_ja0_160m_2025.json": {
       "bytes": 11325,
       "sha256": "b8597242118044a36b370af931b6ac9f1b4e24aa3dd229cc14fbb67b7ea55136"
@@ -398,6 +412,10 @@
       "bytes": 1359,
       "sha256": "e28ce11e34320aae43cbbab1c3f7907b541bda26ee4ebf5d19f27ef1c1e57085"
     },
+    "config/db/contest/all_kumamoto_2027.json": {
+      "bytes": 1378,
+      "sha256": "e3bfb5eb3a8c910de147b4d79755fb0bc5a26fccd1f2fb311eb6526437b7bd56"
+    },
     "config/db/contest/all_kushiro_2026.json": {
       "bytes": 1155,
       "sha256": "59d6396019de8c544ec69cbcf18087a3ce3fe57a30f89643b1d73a579c8dc176"
@@ -413,6 +431,10 @@
     "config/db/contest/all_miyagi_2026.json": {
       "bytes": 1399,
       "sha256": "9e8d06f9aebd63ef75b8f64ffad6c890f7d5cb0227501dacc2f55b8e254e266c"
+    },
+    "config/db/contest/all_miyagi_2027.json": {
+      "bytes": 1483,
+      "sha256": "6b95aac20ff247a087287e8d3220a94aab52599c7dd02c401e08de75df062e3d"
     },
     "config/db/contest/all_okayama_2026.json": {
       "bytes": 8559,
@@ -498,6 +520,10 @@
       "bytes": 673,
       "sha256": "72033d7a1a2e7084bb45d0aee823a770489430a802b5bfb60a094777f89f2ee3"
     },
+    "config/db/contest/hiroshima_was_2027.json": {
+      "bytes": 750,
+      "sha256": "0b7145e1db687e5aad92ffa403afbe7a450fb52fc359ebb652095f46bc147d55"
+    },
     "config/db/contest/iburi_hidaka_2026.json": {
       "bytes": 1119,
       "sha256": "f6ec31bf22bff5ae00e49aead50d62fd475d8765086d5ea39ce561490da2c210"
@@ -509,6 +535,10 @@
     "config/db/contest/iwate_winter_2026.json": {
       "bytes": 1337,
       "sha256": "ae86533aa68a6721baa34fbd701d7aad2d0cfabeaf59dac2fcd90e9a7e8e8354"
+    },
+    "config/db/contest/iwate_winter_2027.json": {
+      "bytes": 1369,
+      "sha256": "a57d9f382c15ffb964f10a69574f7fbeb1569a300dfe77c5e4e4c2fd141b079b"
     },
     "config/db/contest/ja0_vhf_2026.json": {
       "bytes": 1869,
@@ -558,6 +588,10 @@
       "bytes": 1438,
       "sha256": "6631714acc373f5cb944f791fde25d4a26d9c9b84386707caa286779ffb9dd37"
     },
+    "config/db/contest/kcj-topband_2027.json": {
+      "bytes": 1530,
+      "sha256": "90fe68c5e17c0707bfe273b1a6b472a4b58c92f045838980efe1dd3f7a5b6d38"
+    },
     "config/db/contest/kcj_2026.json": {
       "bytes": 1422,
       "sha256": "e477be30eaf14e02893d0ffa15ba1cb077921da4a83bcc34d9f7a1a8aadc1d01"
@@ -573,6 +607,10 @@
     "config/db/contest/kyoto_2026.json": {
       "bytes": 1330,
       "sha256": "15cba300dd3994498bd6d049328dc13b057643a7330b8535c6d1c2998110ab9c"
+    },
+    "config/db/contest/kyoto_2027.json": {
+      "bytes": 1419,
+      "sha256": "7f9813a484e9249dfc69ed1bd7cf491c92c46469b37b2f45e03760ae9585856a"
     },
     "config/db/contest/miyazaki_2026.json": {
       "bytes": 1132,
@@ -614,6 +652,10 @@
       "bytes": 335,
       "sha256": "d1b92094e80f1227818d3bfdd8e9b83897cacfb63d2de650ae215746c52c9560"
     },
+    "config/db/contest/qso_party_2027.json": {
+      "bytes": 444,
+      "sha256": "5c20045b0b9903d474034d07f344afb97174f719fe96750cb4a642ee80bd31ad"
+    },
     "config/db/contest/scalg-6m-cw_2026.json": {
       "bytes": 1336,
       "sha256": "ec65aa7399f2005a46b0578797c32ebcbece022d812ba00bfa56c2ac7d64b6b5"
@@ -638,6 +680,10 @@
       "bytes": 2709,
       "sha256": "6562aca191c2c15e4f4b94b0bca3c1c768b96e0c60459a18ab6a19d2eed9cded"
     },
+    "config/db/contest/tokai_qso_2027.json": {
+      "bytes": 2807,
+      "sha256": "fb50d43732680eb0baa31783d1ef35c1bf34bd051d39d16e9e56ca49f86960f5"
+    },
     "config/db/contest/tokyo_2026.json": {
       "bytes": 3223,
       "sha256": "a892f6726d33f4de626d65a57593798879eb2fc1adc06c108476a925f17e34f2"
@@ -653,6 +699,10 @@
     "config/db/contest/toyama_emergency_2026.json": {
       "bytes": 1394,
       "sha256": "12f5f545c6905cf1a0eb0fcb412f912d8adfb67140368cab39ca6855acde70ed"
+    },
+    "config/db/contest/toyama_emergency_2027.json": {
+      "bytes": 1819,
+      "sha256": "f98083387a03815aa9b892aaa60afa5e5c76e0163f29930937100936fbef9a21"
     },
     "config/db/contest/tsugaru_kaikyo_2026.json": {
       "bytes": 1327,
@@ -699,8 +749,8 @@
       "sha256": "db99f61e90313aa65a7dc6d9466e0e0759bafa4e76478e97b6adce801d362bbf"
     },
     "config/rules/CATALOG.md": {
-      "bytes": 53810,
-      "sha256": "fbe1fa555daf91218ed925f001ce5624257c91f5d7760dcb181425c9060dc7a4"
+      "bytes": 56489,
+      "sha256": "c27166b6da86556f31beb27c3394bf490fc0be4fd614f865c72c7e9dd279a615"
     },
     "config/rules/TARGETS_73.json": {
       "bytes": 42253,
@@ -741,6 +791,10 @@
     "config/rules/all_hyogo_2026.txt": {
       "bytes": 50182,
       "sha256": "73e152574902d1a8b51d0811e300ba4b04d283c0ceba7cd05350f40df36219a7"
+    },
+    "config/rules/all_hyogo_2027.txt": {
+      "bytes": 50095,
+      "sha256": "a9ac16e2229d5df8c0a7628f6867d7f17112ec26e107d8290a03edf1919e623e"
     },
     "config/rules/all_ja0_160m_2025.txt": {
       "bytes": 53323,
@@ -786,6 +840,10 @@
       "bytes": 67296,
       "sha256": "b4f8968834e717ef1182507839f0585a2ff972a61a1d91654f61575f252c98ff"
     },
+    "config/rules/all_kumamoto_2027.txt": {
+      "bytes": 67417,
+      "sha256": "06387ea3cee0c8fa6074f6994453f0b24c89656e46c1c2ce2b7d3c865787dadd"
+    },
     "config/rules/all_kushiro_2026.txt": {
       "bytes": 24714,
       "sha256": "efaf4dcba8fa7151c59f83f1f9fc1685255ce8b913996fa768dc3474670b6bc4"
@@ -801,6 +859,10 @@
     "config/rules/all_miyagi_2026.txt": {
       "bytes": 50532,
       "sha256": "6098bb35844526df8d22ea10af892561e30dda5b3201ea873e9ec34733d5ed04"
+    },
+    "config/rules/all_miyagi_2027.txt": {
+      "bytes": 50674,
+      "sha256": "d06903c7be684e71f9e4c5ad1f59b72987b8725644fc3e7be6d0bde8cb814185"
     },
     "config/rules/all_okayama_2026.txt": {
       "bytes": 100284,
@@ -894,6 +956,10 @@
       "bytes": 33051,
       "sha256": "826475a0781c25c7e593e17e860a34974edaa86a96ecbf66d5fe121c5b719db5"
     },
+    "config/rules/hiroshima_was_2027.txt": {
+      "bytes": 33260,
+      "sha256": "125ac94c2f8f9d8dfda06d3d360faefa9c740a144030a16b1d9c24780fee686c"
+    },
     "config/rules/iburi_hidaka_2026.txt": {
       "bytes": 13785,
       "sha256": "2da27855fe221c8f939a1eef01827d05d4ec797ead2fd336932bdda55d37c015"
@@ -905,6 +971,10 @@
     "config/rules/iwate_winter_2026.txt": {
       "bytes": 14396,
       "sha256": "918fa7d981fc368e03f683cce79818d63305cd2733507c94282db84c5651bd64"
+    },
+    "config/rules/iwate_winter_2027.txt": {
+      "bytes": 14421,
+      "sha256": "73d976bd2ee2bbbc061f94c1b4315fe4c5bc9aad2dc3e3d7bf9f24885cafdada"
     },
     "config/rules/ja0_vhf_2026.txt": {
       "bytes": 37064,
@@ -950,6 +1020,10 @@
       "bytes": 22132,
       "sha256": "b4e95740e192893c718939c85cf1cd0547968edcef9214a74227f037718390df"
     },
+    "config/rules/kcj-topband_2027.txt": {
+      "bytes": 22205,
+      "sha256": "4e8cd0f74982ee45cd6d20ae8d8902bd5fcb55301c017d15e32035c0468e92e4"
+    },
     "config/rules/kcj_2026.txt": {
       "bytes": 39941,
       "sha256": "ea6e57a19d59d09643c62a18c3037c5837cd78339d627885ae502a62e539a12a"
@@ -960,11 +1034,15 @@
     },
     "config/rules/kcwa_cw_2026.txt": {
       "bytes": 6375,
-      "sha256": "c63e4e60153d8099387566e68fce5c2a7f2f3cba5c7b661bb4a93db8c12a8a12"
+      "sha256": "9fab4647742fc72aadf0410f9d38f45c94dee1c33063a29b607de0a57f709057"
     },
     "config/rules/kyoto_2026.txt": {
       "bytes": 33027,
       "sha256": "d739176fe668110baabb8e20e06bc701b403f6719133ed1d57212a34e756f983"
+    },
+    "config/rules/kyoto_2027.txt": {
+      "bytes": 33569,
+      "sha256": "30169a4a4c0563a00c6437298591d33b64f9c6f76e8c03e7362c4c89159ced4a"
     },
     "config/rules/miyazaki_2026.txt": {
       "bytes": 28378,
@@ -1006,6 +1084,10 @@
       "bytes": 5982,
       "sha256": "7f040728708d32318b052b9ab7393297a47cda14de896711f3c61f1622ecbf8a"
     },
+    "config/rules/qso_party_2027.txt": {
+      "bytes": 5865,
+      "sha256": "c1f1f23b70eecc8f6af4751b28a7eb8957530370f557990b364b4fa1aa28015f"
+    },
     "config/rules/scalg-6m-cw_2026.txt": {
       "bytes": 27175,
       "sha256": "1f8418b7a0a6e4f30d345b58fd0f5808add16bbcd6412d66147ef3ada4bc572f"
@@ -1034,6 +1116,10 @@
       "bytes": 174254,
       "sha256": "fee020a59a19e5ee822c63727e76ee73715f2f3ab3d6fb68c50f6aab2057eade"
     },
+    "config/rules/tokai_qso_2027.txt": {
+      "bytes": 174478,
+      "sha256": "6c8c41679f02a67e8094f0bab51a59ac63af74f8b9216ab321f34b11f0f5d744"
+    },
     "config/rules/tokyo_2026.txt": {
       "bytes": 50893,
       "sha256": "c61b39f557669981254737c4e8bde9fc48574abac6f9625563c77d2e73bbddcd"
@@ -1049,6 +1135,10 @@
     "config/rules/toyama_emergency_2026.txt": {
       "bytes": 15157,
       "sha256": "7e8a653fc320439cde82eb481ca3e4660b0cb1f103a392f2d4b7e768071e3f0b"
+    },
+    "config/rules/toyama_emergency_2027.txt": {
+      "bytes": 15897,
+      "sha256": "88d4addb0381812ab865c280e8b2bf0b28e209d589e3b982fc412d6b7da348bf"
     },
     "config/rules/tsugaru_kaikyo_2026.txt": {
       "bytes": 21771,
@@ -1151,8 +1241,8 @@
       "sha256": "0ef85761ec10d28ea12c390869e7252b1066efaef252b46c992d3fc4458344d0"
     },
     "contest.py": {
-      "bytes": 2854,
-      "sha256": "76928f2e5beae86f09ca2c3e63ca16d8dc32302d709eb6e52b3bbf924eeac8a9"
+      "bytes": 3370,
+      "sha256": "99452d30bc0f505b822b5c3f2153fd72af70605422f4d59e5e77a23f3be79933"
     },
     "contest_area_ui.py": {
       "bytes": 3635,
@@ -1263,16 +1353,16 @@
       "sha256": "42516cf1ba02df139d4df118714b5d2f5bf0fb7234c4439e257789471834c7e3"
     },
     "contest_regional.py": {
-      "bytes": 12858,
-      "sha256": "a2af1fe0a11fe655c588de6b7858a72af251cfc45057bd3ea01b8ef450d713ad"
+      "bytes": 13704,
+      "sha256": "f6c850e76ee1760769463256299c715f4c6fe7ef507ea8ef60e0b5cbeb37c8b2"
     },
     "contest_regional_extended.py": {
       "bytes": 16661,
       "sha256": "dc58c0f107f047d20f381e2390fdd596b51444b51f4feb285e020948243cb828"
     },
     "contest_remaining9.py": {
-      "bytes": 6206,
-      "sha256": "d359575706fb7e326a25b8629b170519f5b19568554f492e0611e77e7319159a"
+      "bytes": 6495,
+      "sha256": "9be42f40bf08c10c79a0f4dc85343b115facadd237069946539c90ed4ff6b442"
     },
     "contest_rule_ui.py": {
       "bytes": 29392,
@@ -1327,12 +1417,12 @@
       "sha256": "3581b36d8ae9535cb541a7b2ec9b0e65844af0102c70046537ec5dbfc98fb86e"
     },
     "contest_toyama_pdf.py": {
-      "bytes": 8971,
-      "sha256": "f707a49d0b6f5c80c01bcf3b3d46dcbd9d86af70eee62fa879a92094b87a4776"
+      "bytes": 9108,
+      "sha256": "e74e2938b344339b925c9357b1983cf04346e8c58f4b280a1c1037f9d299e245"
     },
     "contest_ui.py": {
-      "bytes": 51899,
-      "sha256": "81d307a2c112fb8647969c7a7c087cc02a320ba10adaaf203c60a5e07c187de7"
+      "bytes": 53435,
+      "sha256": "e8ab91ff16931fc2b45e8f9465e22c532f236a8f946babfea645f5d21b94d06d"
     },
     "countries.py": {
       "bytes": 3580,
@@ -1393,6 +1483,10 @@
     "devtools/build_remaining9.py": {
       "bytes": 26045,
       "sha256": "84479b856ff4dd4dde2df52adca5111f60d1de210b365a30eec92cac28bfea6c"
+    },
+    "devtools/build_rules_2027.py": {
+      "bytes": 13231,
+      "sha256": "f8a8319fc68c4142ac307c7dd46ec5bdf50279d0b9421619bbbf34f3b8c9e018"
     },
     "devtools/build_six_meter_2026.py": {
       "bytes": 7253,
@@ -1774,6 +1868,10 @@
       "bytes": 2487,
       "sha256": "29ee73d836c99d62b7440972fc6d0217c0425d95f81f95ef9f43c00bcaeb60b0"
     },
+    "distribution/rules/kcwa_cw_2026_r2.zip": {
+      "bytes": 2461,
+      "sha256": "7393d001fd9e8ea95916036b70c2d03b703164c0f3137aee2f239cd3b9f461dd"
+    },
     "distribution/rules/kyoto_2026_r1.zip": {
       "bytes": 5565,
       "sha256": "eab9072dc7004edb7e30e76defc4b6fd782783668439537b065f6d898b3473f0"
@@ -1817,6 +1915,10 @@
     "distribution/rules/pslog_119_rules_2026_r1.zip": {
       "bytes": 19806,
       "sha256": "1e24f7851a674e4745a1329aa76c6fca3038bdb2f23915939feb2556a7118140"
+    },
+    "distribution/rules/pslog_126_rules_2027_r1.zip": {
+      "bytes": 39963,
+      "sha256": "76389891f56c194db67cf6a9385adc2e5874d257a6e8ae1a9565de9c0cf749e6"
     },
     "distribution/rules/qso_party_2026_r1.zip": {
       "bytes": 2179,
@@ -2009,6 +2111,10 @@
     "docs/VALIDATION_1.25.md": {
       "bytes": 2343,
       "sha256": "e660af72713dac5a0ac71c54cd84c9d3eba0796f76fcd359f3f44fb166f8fc14"
+    },
+    "docs/VALIDATION_1.26.md": {
+      "bytes": 2634,
+      "sha256": "04d2959077dc7f12eac81249c9b346040fcb1a51a5cce51384f2fc452c36ad70"
     },
     "docs/activity-research/AJA_STAGE9_SOURCES.md": {
       "bytes": 1025,
@@ -2370,6 +2476,10 @@
       "bytes": 1788,
       "sha256": "fe1a57b5fc6ee51ed1eccd0b926db2cda94f7d491250302a2215b0d2d720205e"
     },
+    "docs/contest-research/PSLOG126_RULE_CHANGES.md": {
+      "bytes": 5873,
+      "sha256": "af43b946a4043d4e49ce651539d5e5aa2e5ab865f195fde245a9ab8a16c1ebf0"
+    },
     "docs/contest-research/README.md": {
       "bytes": 1040,
       "sha256": "ac5ef2925c1a37fe0f0f878b31796009d01b98e0bf4979d0bb7c4ae73d553cc0"
@@ -2494,6 +2604,10 @@
       "bytes": 14860,
       "sha256": "358dc14208a399a047186269f4922579c159f59b0711ed81e66dd848c1b6390d"
     },
+    "docs/contest-research/sources/all_hyogo_2027.pdf": {
+      "bytes": 315223,
+      "sha256": "8eb77321a1e3b9bc990a8b600a737a55b4ac6a5f4052b25b8f799be83323531c"
+    },
     "docs/contest-research/sources/all_hyogo_contest_day_v2.pdf": {
       "bytes": 141660,
       "sha256": "aa5dbb31e58ee1b7ed6c4bd4e0877331e6c16459cee19f7d5460fbd415f56a7d"
@@ -2558,6 +2672,10 @@
       "bytes": 8040,
       "sha256": "d9d13c333b9568c0853054d876734163f216e6e96060c3f4009ff82d5fabfcbe"
     },
+    "docs/contest-research/sources/all_kumamoto_2027.pdf": {
+      "bytes": 210388,
+      "sha256": "67945a27157681e68387211ea540390b8b6e6e09ad42dda3f0714cb8477b6fce"
+    },
     "docs/contest-research/sources/all_kushiro_2026.pdf": {
       "bytes": 151319,
       "sha256": "1c2e5553ea7fed6b7a2e6e2200278c05b4b11594f881f484bd39c70db30baca7"
@@ -2577,6 +2695,14 @@
     "docs/contest-research/sources/all_miyagi_2026.txt": {
       "bytes": 8106,
       "sha256": "aa3472f4d605b6226b03afa0885d638b649ae8a0f186ed8e37ce109b9ab15c8b"
+    },
+    "docs/contest-research/sources/all_miyagi_2027.html": {
+      "bytes": 16548,
+      "sha256": "83363eb10acf3f299e3efd22b606d5e5ee86d84e03ef6ec254f50a4703e9061f"
+    },
+    "docs/contest-research/sources/all_miyagi_submission_2027_reference.html": {
+      "bytes": 6755,
+      "sha256": "91c836b9c54911092056352037c3c697855fb4f8d0e94ee053a2ada2cc3af2b1"
     },
     "docs/contest-research/sources/all_okayama_2026.html": {
       "bytes": 23038,
@@ -2714,6 +2840,10 @@
       "bytes": 56686,
       "sha256": "743da3904bfabd829463fd5005cb8c3d1cff18769e71fb344bf634ddf2462243"
     },
+    "docs/contest-research/sources/hiroshima_was_2027.html": {
+      "bytes": 58576,
+      "sha256": "56e92a6d133f8680a4ca62ab53a1309e6855b6307a18baf8af600fdd16cd5488"
+    },
     "docs/contest-research/sources/hiroshima_was_faq.html": {
       "bytes": 155946,
       "sha256": "c2370bcb8d5aa3e25f54255583a39573053de8c936f6f7a0374d8dadfa38d995"
@@ -2721,6 +2851,10 @@
     "docs/contest-research/sources/hiroshima_was_report_2026.html": {
       "bytes": 40051,
       "sha256": "cc37e91599f2fc78e5ff54a3c1ecb1fe86ead8d710b39e5abc633ce24270c1c9"
+    },
+    "docs/contest-research/sources/hiroshima_was_submission_2027.html": {
+      "bytes": 41607,
+      "sha256": "944dc32b951639155b3595fe27e197669a6c8ada207d40a0fcf1eb4bc437b320"
     },
     "docs/contest-research/sources/iburi_hidaka_2026.pdf": {
       "bytes": 188419,
@@ -2741,6 +2875,10 @@
     "docs/contest-research/sources/iwate_winter.txt": {
       "bytes": 4202,
       "sha256": "413b2a83f775322f5a8f0bf1a57b4527c71758ab42b10b8c5d21b48ac9acf69d"
+    },
+    "docs/contest-research/sources/iwate_winter_2027.pdf": {
+      "bytes": 122115,
+      "sha256": "e4ea791d98df4fb72ba8d8b00be9412bed44ec4ec974b14184093ebe6bbb7121"
     },
     "docs/contest-research/sources/ja0_committee_20260709.pdf": {
       "bytes": 527728,
@@ -2866,6 +3004,10 @@
       "bytes": 7797,
       "sha256": "f08547189d5cccdc6b2e6a0483eb9cb88b8dd5b86a957aca2ac88c33f1a1292f"
     },
+    "docs/contest-research/sources/kcj_topband_2027.pdf": {
+      "bytes": 177600,
+      "sha256": "734aaf124b4023120e3bdde8321f2ad29b149d49f4a1f69213d69b492df36765"
+    },
     "docs/contest-research/sources/kcwa_2025.html": {
       "bytes": 6474,
       "sha256": "b9453b8657e575b6bd5a6f6ed2c045f5150b5dc2df0a9aa11c27f1d05b7127e3"
@@ -2873,6 +3015,10 @@
     "docs/contest-research/sources/kcwa_2026.html": {
       "bytes": 6475,
       "sha256": "6689661421e3fda7ea2f377c2e31b6864bbfbe266dc4e881b9de0ddaf638b8ed"
+    },
+    "docs/contest-research/sources/kyoto_2027.pdf": {
+      "bytes": 376668,
+      "sha256": "1362bb88f4e34ab93e3f19d343507e46a07a38cf97aba1248e2fe0cc57a68672"
     },
     "docs/contest-research/sources/kyoto_70.pdf": {
       "bytes": 303131,
@@ -3046,6 +3192,10 @@
       "bytes": 14069,
       "sha256": "db9153caa9303c4e162afb8243b0e38eda5e9917746040adda880d95a7cfcd0b"
     },
+    "docs/contest-research/sources/qso_party_2027.html": {
+      "bytes": 7171,
+      "sha256": "b004adc3706015a5be89ba9f9f05bd38542fcd71cbf49add03f43a30aec8798d"
+    },
     "docs/contest-research/sources/qso_party_rule_2026.html": {
       "bytes": 9509,
       "sha256": "3de3f3d83d6c667b09cf778307a52d5719fd0d5e62e2c85197240d367e44f9bc"
@@ -3118,6 +3268,10 @@
       "bytes": 8824,
       "sha256": "ab46de2cd343f7151680db828eedad16939f130ff315415f7b584efca2d95918"
     },
+    "docs/contest-research/sources/tokai_qso_2027.html": {
+      "bytes": 16136,
+      "sha256": "cf84806de71e9bcdafd243b032025d5a17320d6b1282c9001de63e793ec22738"
+    },
     "docs/contest-research/sources/tokai_qso_66_2026.html": {
       "bytes": 16392,
       "sha256": "f375ea1dfcdda099605302c5f9d70022d4861ef7b7bd4264eebf5cb496eb3082"
@@ -3153,6 +3307,10 @@
     "docs/contest-research/sources/toyama_QSOLOG.pdf": {
       "bytes": 45131,
       "sha256": "0ef85761ec10d28ea12c390869e7252b1066efaef252b46c992d3fc4458344d0"
+    },
+    "docs/contest-research/sources/toyama_emergency_2027.pdf": {
+      "bytes": 261642,
+      "sha256": "c97b9bfa1d94fb3f302b44956f700b594596b00268dcc39becd1bcc704a0f3ac"
     },
     "docs/contest-research/sources/tsugarukaikyou_2026.html": {
       "bytes": 106104,
@@ -3241,6 +3399,10 @@
     "docs/contest-research/sources/yamanashi_2026.txt": {
       "bytes": 7027,
       "sha256": "af62b43e5f85cb25713e416883f95ab724e8aef597a4e6d64a1a2e69d7eabfc2"
+    },
+    "docs/contest-research/sources_2027.json": {
+      "bytes": 2808,
+      "sha256": "a6906b6f9ca37c8eb2d60c0a4413fc7d6fb7365f0a7cb5320b4a410ec971f204"
     },
     "docs/development/SOURCE_CLEANUP_20260916.md": {
       "bytes": 906,
@@ -4322,6 +4484,26 @@
       "bytes": 813,
       "sha256": "37ef57cb5b860440bf3b57d0c6a2b2406ffc6a24fb042647c23a62886b88a500"
     },
+    "docs/validation/v1.26_exchange_1130.png": {
+      "bytes": 177989,
+      "sha256": "777819b368e44933dc04925ff8c4cc386f1d5878b73d8562885b5fb05f93d40a"
+    },
+    "docs/validation/v1.26_exchange_800.png": {
+      "bytes": 157222,
+      "sha256": "d3bfc963b6103c668e8d70075064c834aa3b5399d7ac1f12392ae20e50f7dd0e"
+    },
+    "docs/validation/v1.26_layout.json": {
+      "bytes": 253,
+      "sha256": "ae07df87b9a25f888c9788577986a3fa4a128e83649f50bdd99a2ee7953ae3b8"
+    },
+    "docs/validation/v1.26_toyama_2027.png": {
+      "bytes": 98779,
+      "sha256": "e2105378e5606150987435c5fd08187d54e1b952dc6c6d278acf1ffef41f2341"
+    },
+    "docs/validation/v1.26_unittest.json": {
+      "bytes": 922,
+      "sha256": "a82abf31dedbba8d95489b71e8d731af67aaf2f230573bcd667bde0cdddabf6d"
+    },
     "docs/validation/ver1.17/baseline_native_summary.json": {
       "bytes": 806,
       "sha256": "ea5a9f13b5395531a69115024c932c8109583d146f8a25f4980c2cce81c4b039"
@@ -4464,11 +4646,11 @@
     },
     "main.py": {
       "bytes": 181173,
-      "sha256": "edd1477bd26a90dbe36c6dba797a77276e9b9b10b421718671675e03e72fa8cd"
+      "sha256": "139a5558512c3d81cfeb3a7b39db53435346388dca4360e1525799bed12687f4"
     },
     "meta/UPDATE_HISTORY.txt": {
-      "bytes": 29305,
-      "sha256": "ee442c7f91043535707e1fcb79a13c67c27a6cb192e7f93ac5f25c07d220676e"
+      "bytes": 30295,
+      "sha256": "7633513d34b9afa10773da2972165a6bd984276491d94baf5ca19b54af370640"
     },
     "mode_text.py": {
       "bytes": 1297,
@@ -4492,7 +4674,7 @@
     },
     "party.py": {
       "bytes": 10184,
-      "sha256": "a8773dd30071e7cf39f72880a4cd96e2cf2deef42cf2d3e3f1811c7f7b030894"
+      "sha256": "06dfdbc52cbdd9bf8831db3229526b79d5ee8734d966251c74a610545f196cdd"
     },
     "path_label.py": {
       "bytes": 1138,
@@ -4628,7 +4810,7 @@
     },
     "storage.py": {
       "bytes": 19406,
-      "sha256": "8fd1da666b36c75d7db1e9471b23f7c4c12ac9d03c92c64243d9c0a18cc3ce9e"
+      "sha256": "5f4b1dd9e4662fec6bc110eff673de32a9d8649ef6149f8b754b56f8d69340e6"
     },
     "test_activity_stage8.py": {
       "bytes": 9693,
@@ -4747,16 +4929,16 @@
       "sha256": "cbc4fb270c1c1bb55085af583cf47a86e5e6cf2bd4eb6d91411ed2df956ecf83"
     },
     "test_contest_rule_view_audit_87.py": {
-      "bytes": 4325,
-      "sha256": "ffabd1230f9f8a2c9147828e647e00fb2cfb0617e19b069f4e6f2d3486e8e597"
+      "bytes": 4326,
+      "sha256": "f97a65104e11b4c192f95da65bbcc967cb8a71ea44a910a08c4252ae19b5a590"
     },
     "test_contest_rule_view_remaining71.py": {
-      "bytes": 4252,
-      "sha256": "afa2cbe29720e0c78038e824df12dc35197d6ecfc12f327405005f18bda2acdb"
+      "bytes": 4419,
+      "sha256": "9ac594b371e050fe38bfe08ae4f8b468ae7305cf028e5c0630e7a7b4c0f82523"
     },
     "test_contest_rule_view_verified_15.py": {
-      "bytes": 4210,
-      "sha256": "4e3291e3f585961f6f332baeb52321e18b8bc246b5bcad63fb37a8039137b709"
+      "bytes": 4212,
+      "sha256": "0c6ae4bca5f506793ba3e89f45eb6f9d0378203b5a811b32a57affbaec36e5b0"
     },
     "test_contest_score_ui.py": {
       "bytes": 2909,
@@ -4812,7 +4994,7 @@
     },
     "test_free_radio_111.py": {
       "bytes": 4683,
-      "sha256": "447bba2736e8ea287f64ccf0ee62c7f74e441a33e9c915e6519262267d300487"
+      "sha256": "2deabc7f578b0636398721e3c9ac84e7e0f24c26d9dea8e8fb8038f63b6ca26d"
     },
     "test_fukuoka_2026.py": {
       "bytes": 7461,
@@ -4820,7 +5002,7 @@
     },
     "test_full_restore.py": {
       "bytes": 7919,
-      "sha256": "b3d3e047cb1cd4c68c8400cddca1b0abea19a7d9445885b7705d13731c2f1085"
+      "sha256": "3051c991d321a25d9de741bd1cad5ce0e2011cb95d4a574395cf36c95a065891"
     },
     "test_gui.py": {
       "bytes": 2152,
@@ -4848,7 +5030,7 @@
     },
     "test_initial_start_114.py": {
       "bytes": 1672,
-      "sha256": "1cdbafafa01f2f7e253d512beb7cd55b60a7362e2025d5ca50a41ea1cd733be7"
+      "sha256": "837df3e21e9edd017cc77eb15aa43866f9b139d6256eafce97614f7a71a5d37c"
     },
     "test_input_feedback.py": {
       "bytes": 1454,
@@ -4891,12 +5073,12 @@
       "sha256": "6c31496ade8a545777ac75bfe87ec759cb144fbad3827b3e8d8345bea7cff910"
     },
     "test_patch01_1061.py": {
-      "bytes": 10117,
-      "sha256": "7cba3fd612b3cc59027b9fab4a43f4d352f4e5bb3fcfb960d087c5563e806262"
+      "bytes": 10106,
+      "sha256": "4c5ab9d94eb9ae52da7e814f42d6200bc4d01696270732f446829367111ef709"
     },
     "test_patch01_1071.py": {
       "bytes": 2869,
-      "sha256": "e43fc44f49be4990136ed378efea8055ddcff198bcc1bf0a762671bc32704fc3"
+      "sha256": "04c2bafe689a07c3a3ea6a76cc4eb99c739e6a109192239d9f8f0637db985614"
     },
     "test_patch02_1061.py": {
       "bytes": 4844,
@@ -4904,55 +5086,55 @@
     },
     "test_patch02_1072.py": {
       "bytes": 3603,
-      "sha256": "5b2e8cb61dec751c9aebfec6865fe8b5892c42e9ac708c0dafbf1479cc825087"
+      "sha256": "f7942723b0307fd464f6473432688bf71cdc6144a1a9dc3347050aa85eec77ee"
     },
     "test_patch03.py": {
       "bytes": 2568,
-      "sha256": "773fe0b70d72eae02200d8aba5ca24267ebe40a60f374f70e9b536b74471d477"
+      "sha256": "1f7d35b92f4cf6fba74fa2cc6d46ea30c44bcc260002c2681cf10a8cd8568799"
     },
     "test_patch03_1063.py": {
       "bytes": 4219,
-      "sha256": "1c65c42984fa3050098a86d53b3342831b115ac1dfbc2033eae8fc59a3f0ac0d"
+      "sha256": "5a400531b5c861e63ff8523d581598a97fddaa99ea4ae009fd56e96798fe402b"
     },
     "test_patch03_1073.py": {
       "bytes": 3148,
-      "sha256": "3e1fd59b516841a9a01ae16c300a36b979c12aa64642a2f05773a92ddcae865d"
+      "sha256": "1a849450c6af0832e4b0c851a5f14e2d1e6337879950ff9b8d6d10e4de43595a"
     },
     "test_patch04.py": {
       "bytes": 2919,
-      "sha256": "86dde5386233cf2dbff1997b76cbdf968cecc24acf3d81b9252d2762f3d4783d"
+      "sha256": "5b3e3a4756e88b17b513cd61268ea691df473225de28b580150db7d7acf724a6"
     },
     "test_patch04_1064.py": {
       "bytes": 4218,
-      "sha256": "36527c8840d8e551660db8231b2725d8d005717ff5f2dd56e6e2c47ad3e91861"
+      "sha256": "def43a6414dda118daec7f60a866b2b8725ebbf8c292f24979e808f664d38369"
     },
     "test_patch04_1074.py": {
       "bytes": 7342,
-      "sha256": "732303831f8dbd04680e1568cd92bb0515cdc3226e398194776e4dae2e457ff3"
+      "sha256": "f7dd57e622ed103ed59e04e009146bedf9560365d196ea45a2cec109471eb70d"
     },
     "test_patch05.py": {
       "bytes": 2912,
-      "sha256": "dffa30d92fd01d3a743023f08328808d59217d3e0da691aaccb200da180a2e32"
+      "sha256": "1d26cc3040f1b1afb90f641d3f66119157c37b4d92179b1f441cde7df363ec81"
     },
     "test_patch05_1065.py": {
       "bytes": 2917,
-      "sha256": "e570d6f72d18956a81f8794051a25e5f123ffff3a8c5f07e5356a1d1e093474d"
+      "sha256": "a5f896497ad4718795ed723b18d1ab02cfcd490f535cc2aa55f7c3990d7422ca"
     },
     "test_patch05_1075.py": {
       "bytes": 3871,
-      "sha256": "0f7b6b07cec68a1819e536d388a8fca9f0e0ceb260e88aefc538ccbd47855534"
+      "sha256": "4527de8d7450fcac6eb8e1360b0ff1f2d554fd33bcb060927ebabe0b873c3beb"
     },
     "test_patch06.py": {
       "bytes": 3765,
-      "sha256": "38d3adb7c7c0297af9e6d364bde2564351dce5cb4499346c8796c83b1179d804"
+      "sha256": "e83a0ef6f3a18c4da416a79385c67e5a278587dbacc150a43ac741d8fb833d83"
     },
     "test_patch06_1066.py": {
       "bytes": 3743,
-      "sha256": "a4bab327d6a8b7f57c070457d73cc5090389a366d3fa2cb3eef5cf0f8776e42a"
+      "sha256": "f8494bb32f8e885ccf7a1988d345d688227d9bac8449de5c3a1ee0a40c389f09"
     },
     "test_patch06_1076.py": {
       "bytes": 4100,
-      "sha256": "cb9d4038d04b4b35daaec34880b05c9cf2a3df2f0bbf8d603bb4a15c79bf9352"
+      "sha256": "0dc2780bbbfa9bb6f8ba3f6f6025e1efffdb9aa9f2283e8c18925cf71dbc7ea2"
     },
     "test_patch06_fix1.py": {
       "bytes": 999,
@@ -4964,15 +5146,15 @@
     },
     "test_patch07_1057.py": {
       "bytes": 1678,
-      "sha256": "f0f2087de38eb33c7e21c439ceff45af3e9231fb82720aa23390d06fc733a2ef"
+      "sha256": "0376ad00afb4ae507d67bc7b9f8d870e17592ad3ac416d1a3bb748df816a3455"
     },
     "test_patch07_1067.py": {
       "bytes": 2630,
-      "sha256": "58c929db8ce8303b380ad9261c07900ae844d65ef2e6d9f1de8d1c2170dfeed9"
+      "sha256": "3fcd8bed3d932268e7844b86fa1a589143724835ad091d911b7e2665f47a3297"
     },
     "test_patch07_1077.py": {
       "bytes": 4110,
-      "sha256": "f97defbd903b875dc4fc7be0854df073f8ce5c3461b5bbb7544ccab9efda4511"
+      "sha256": "37b25ae7a06b9010cf9304097a95bab8eab11b5b9cdce83d3f6b54fefdf1fc8e"
     },
     "test_patch07_embedded_logsearch.py": {
       "bytes": 884,
@@ -4988,19 +5170,19 @@
     },
     "test_patch08_1058.py": {
       "bytes": 1920,
-      "sha256": "ea158c1388a52717ae4c65a9daa5604bd889241e25178ed23e803e7f316a7a54"
+      "sha256": "f46af73a3983a9ef2922773247e51a852c85a3d2024ded7b558f1f9d3ed0896b"
     },
     "test_patch08_1068.py": {
       "bytes": 997,
-      "sha256": "7dd51fafeb721d8d7b486ead305bd65d2427a9ce00901acd801943c42b13b883"
+      "sha256": "48134238845ac9b9c3907a1c4dd728be2b5579955c24c6dc035478f47169e544"
     },
     "test_patch08_1078.py": {
       "bytes": 1653,
-      "sha256": "0d9a0b387ed848cca893df978e371eb8cd81158c84bce7bf5779982d2782456b"
+      "sha256": "4f4be885205189567147619e55269c48d9810b4ae81c59e32606430cd6154324"
     },
     "test_patch08_fix1_1068.py": {
       "bytes": 2852,
-      "sha256": "d3fafaeb304490e88baad254af103313e364d8a34df1be359aa54fa1edecd37d"
+      "sha256": "7ff2a2f7766c0edab40dbe73140ccedf4f62c856f917b94a6e2fd6a3bd6f817d"
     },
     "test_patch09.py": {
       "bytes": 2116,
@@ -5008,11 +5190,11 @@
     },
     "test_patch09_1059.py": {
       "bytes": 3898,
-      "sha256": "c54a90e4dbe99bbaaef86ad6ac82a314f57a29c05ecdf0bc7c2b46dd9f7ea7a9"
+      "sha256": "938ee1ce385745d729fc98d2688d9ebd65b9d685aa3b6f208ddad50c5c9eb055"
     },
     "test_patch09_1069.py": {
       "bytes": 1198,
-      "sha256": "623217b3b0da941f93b49d6b37dc8552c01f173dbc5a6a4b6835b78f8fcd0ae4"
+      "sha256": "ab4c4f3885f0e3bd4183e6f6785749824843ee317414c42a736585f2ba48d47e"
     },
     "test_patch09_fix1.py": {
       "bytes": 4107,
@@ -5024,15 +5206,15 @@
     },
     "test_patch10.py": {
       "bytes": 3243,
-      "sha256": "de1efac1f8e10478b5bef62ed0694d9f13756cd7b41dab77ce96bef6f453c73b"
+      "sha256": "bac34be008d5f6a950a103104ffc0db4f1c91d9ccd033c2bd9750212d2360681"
     },
     "test_patch10_1070.py": {
       "bytes": 2650,
-      "sha256": "cb78d354bbb0b62197cdbb3850fe6b2ec688beaf1091c23ca355cce87462d24d"
+      "sha256": "1d95f2639be1f348ceefc5b9b1a5fb5385feb881f3729527b577884e2e65b13a"
     },
     "test_patch10_1070_core.py": {
       "bytes": 1271,
-      "sha256": "97ae99209f73c968eda28c6837b37e335a092431ca4a46caafe294848f907b0b"
+      "sha256": "5ec3e26739226afca6be944d51e678bdbfa28ad018316fd86826f209878ab401"
     },
     "test_postal_locations.py": {
       "bytes": 3724,
@@ -5048,7 +5230,7 @@
     },
     "test_pslog115.py": {
       "bytes": 2193,
-      "sha256": "4383165ed79ada985a646faed8705b3cc650f1d2a28fe0ba0e4dabbcf2112bcb"
+      "sha256": "507f38e92a1725cf866d531e10ed728b9f16e73f184ca1d8619f197f4ac9e1e0"
     },
     "test_qsl_batch.py": {
       "bytes": 9226,
@@ -5099,8 +5281,8 @@
       "sha256": "8570bed04215d996b138a326fc21581995a19b704ef96badac774aecfbf3996b"
     },
     "test_release_106.py": {
-      "bytes": 3154,
-      "sha256": "cd8633219bdf2a71f66cbe2160d1ab86be61dde60b000d5ade541d7844e62417"
+      "bytes": 3224,
+      "sha256": "02b669f2915e008fbd676a1c891544a470f7066e4d8cb6ba1c29bffd83d35d86"
     },
     "test_remaining28.py": {
       "bytes": 21875,
@@ -5204,11 +5386,11 @@
     },
     "test_v102.py": {
       "bytes": 3182,
-      "sha256": "41d18e57a6c7998799191dd7460b2af0d016eb92b991e630c760b27c8738b7d0"
+      "sha256": "e0a60a85bd041af0fbb082ef259f0a6be594dfdc690345580dd3a9da99810065"
     },
     "test_v103_initial.py": {
       "bytes": 2406,
-      "sha256": "614a3e8e8345222ef409118f5c2dc0e9664c75b79c85efb2bcce780ba602553a"
+      "sha256": "947182a9b4e2f6c18c05021d4ae0062477ad860d7d52ac73cc852d37d0a8ceec"
     },
     "test_v116_core.py": {
       "bytes": 2427,
@@ -5322,6 +5504,10 @@
       "bytes": 12339,
       "sha256": "1823453aaaac7e6d53c486012fffcd6019e8af5e48c70a2caf35ede223cc4021"
     },
+    "test_v126.py": {
+      "bytes": 17852,
+      "sha256": "ce6eb68c2e9977ae0f665ca4bb1c9543af28329e43ada3b59260ff8ef7591c7f"
+    },
     "test_v22.py": {
       "bytes": 1359,
       "sha256": "6c43177fdca25f4e51063ae462ca40672ecae4e7b119c85fef0893dc3dddd9a4"
@@ -5364,7 +5550,7 @@
     },
     "test_windows_package.py": {
       "bytes": 11259,
-      "sha256": "3dff8e27c14b8565b3d54bf3eee72e1dda6faff76317db46843d5b9f69383c82"
+      "sha256": "7ea6fc35506ba2681e75c7f092412508ff5183afc94c4688771142aaf5fc29e3"
     },
     "test_year_move.py": {
       "bytes": 5042,

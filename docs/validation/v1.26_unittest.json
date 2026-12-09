@@ -1,0 +1,35 @@
+{
+  "version": "1.26",
+  "date": "2026-12-10",
+  "base_commit": "a5b6aa20325036545d8bc60721afc4ea6d2e62c7",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "pyside": "6.8.3",
+  "qt_platform": "offscreen",
+  "command": "python -m unittest discover -q",
+  "full_suite": {
+    "tests": 1195,
+    "seconds": 36.79,
+    "result": "OK",
+    "exit_code": 0
+  },
+  "targeted": {
+    "tests": 11,
+    "category_cases": 259,
+    "result": "OK",
+    "exit_code": 0
+  },
+  "python_syntax_files": 395,
+  "annual_rule_files": 102,
+  "new_2027_definitions": 10,
+  "reference_db_hashes_verified": true,
+  "old_editions_preserved_except_kcwa_2026_submission_name": true,
+  "license_documents_unchanged": true,
+  "windows_ps1_unchanged": true,
+  "screens_reviewed": [
+    "v1.26_exchange_1130.png",
+    "v1.26_exchange_800.png",
+    "v1.26_toyama_2027.png"
+  ],
+  "windows_executable_build_performed": false
+}

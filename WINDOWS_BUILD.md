@@ -1,4 +1,4 @@
-# Windows配布準備 — PSLog 1.25
+# Windows配布準備 — PSLog 1.26
 
 Python 64bit / PySide6 6.8.3 / PyInstaller 6.16.0。必要な依存関係は事前に `pip install -r requirements.txt` で揃えてください。ビルドスクリプトは自動インストールしません。
 

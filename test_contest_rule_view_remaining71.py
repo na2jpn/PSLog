@@ -21,6 +21,8 @@ class Remaining71ViewTests(unittest.TestCase):
         cls.items=json.loads(DATA.read_text(encoding='utf-8'))
         cls.rules={rule['id']:rule for rule in
                    sorted((loads(p.read_text(encoding='utf-8-sig')) for p in RULES.glob('*.txt')),key=lambda r:r['year'])}
+        cls.editions={(r['id'],r['year']):r for r in
+                      (loads(p.read_text(encoding='utf-8-sig')) for p in RULES.glob('*.txt'))}
 
     def test_all_rules_render_with_core_on_air_facts(self):
         self.assertEqual(len(self.rules),88)
@@ -38,7 +40,7 @@ class Remaining71ViewTests(unittest.TestCase):
     def test_remaining_records_have_documented_primary_facts(self):
         for ident,item in self.items.items():
             with self.subTest(ident=ident):
-                rule=self.rules[ident]
+                rule=self.editions[ident,item['year']]
                 self.assertEqual(item['year'],rule['year'])
                 self.assertTrue((SOURCES/item['source_file']).is_file())
                 self.assertTrue(item['source_url'] or item.get('source_note'),ident)
@@ -60,7 +62,7 @@ class Remaining71ViewTests(unittest.TestCase):
         self.assertIn('HFマルチバンド',view('nagasaki')['送信出力'])
         self.assertIn('県外局同士の交信も1点',view('fukuoka')['交信対象'])
         self.assertEqual(self.rules['toyama_emergency']['url'],
-                         'https://www.jarl.com/toyama/25ham/49OSO.pdf')
+                         'https://www.jarl.com/toyama/26ham/50OSO.pdf')
         self.assertEqual(self.rules['kcwa_cw']['year'],2026)
         self.assertEqual(view('all_akita')['送信出力'],'制限なし')
         self.assertEqual(view('xpo')['送信出力'],'制限なし')
@@ -68,8 +70,8 @@ class Remaining71ViewTests(unittest.TestCase):
         self.assertIn('シングルオペ・マルチオペ共通',view('kagoshima')['送信出力'])
 
     def test_overlay_is_display_only(self):
-        for ident,rule in self.rules.items():
-            if ident not in self.items:continue
+        for ident,item in self.items.items():
+            rule=self.editions[ident,item['year']]
             with self.subTest(ident=ident):
                 base=deepcopy(rule);base['event']['rule_view']={}
                 got=apply(deepcopy(base))

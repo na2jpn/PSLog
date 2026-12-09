@@ -1,3 +1,5 @@
 # These reference files are verified against their byte-level metadata hashes.
 config/db/cty.dat -text
 config/db/club_db.csv -text
+# Preserve the primary-source receipts for the added annual rules.
+docs/contest-research/sources/*_2027* -text

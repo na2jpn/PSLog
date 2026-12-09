@@ -33,7 +33,7 @@ def finish(event, category, rows, result, context, problems):
     if event.get('regional',{}).get('profile')=='kyoto':
         try:
             from decimal import Decimal,ROUND_CEILING
-            factor=kyoto_factor(category,context);result.multi2=factor
+            factor=kyoto_factor(category,context,event);result.multi2=factor
             if result.total is not None:result.total=(result.points*result.multi1*factor).to_integral_value(rounding=ROUND_CEILING)
             category.setdefault('_timing_summary',[]).append('京都ニューカマー係数 '+str(factor)+'：最終結果だけ切上げ')
         except ValueError as ex:problems.append(str(ex))
@@ -77,10 +77,12 @@ def prepare_kyoto(e,c,v,ctx):
     if not inside and not local:v['_excluded_reason']='府外同士の交信は対象外'
 
 
-def kyoto_factor(c,ctx):
+def kyoto_factor(c,ctx,event=None):
     from datetime import datetime
     from decimal import Decimal
     if c.get('operator')=='MO':return Decimal(1)
+    spec=(event or {}).get('regional',{}).get('kyoto_newcomer',{})
+    event_date=datetime.strptime(spec.get('date','2026-02-08'),'%Y-%m-%d')
     d=ctx.get('declarations',{})
     try:age=int(d.get('participation_age',''))
     except (ValueError,TypeError):raise ValueError('京都は参加時の実年齢を整数で確認してください。')
@@ -88,13 +90,14 @@ def kyoto_factor(c,ctx):
     if age<=18:
         try:birth=datetime.strptime(d.get('young_birthdate',''),'%Y-%m-%d')
         except (ValueError,TypeError):raise ValueError('18歳以下の係数申告には生年月日が必要です。')
-        if not 2007<=birth.year<=2026:raise ValueError('生年月日と18歳以下の申告を確認してください。')
+        if not event_date.year-19<=birth.year<=event_date.year:raise ValueError('生年月日と18歳以下の申告を確認してください。')
         return Decimal('2.5')
     raw=d.get('first_license_date','')
     if raw=='対象外':return Decimal(1)
     try:date=datetime.strptime(raw,'%Y-%m-%d')
     except (ValueError,TypeError):raise ValueError('成人は初開局日をYYYY-MM-DDで、係数対象外の場合は「対象外」と記入してください。')
-    if date>datetime(2026,2,8):raise ValueError('初開局日が開催後です。')
-    for boundary,factor in [('2025-02-02','2.5'),('2024-02-05','1.5'),('2023-02-06','1.2')]:
-        if raw>=boundary:return Decimal(factor)
+    if date>event_date:raise ValueError('初開局日が開催後です。')
+    boundaries=spec.get('boundaries',[{'start':'2025-02-02','factor':2.5},{'start':'2024-02-05','factor':1.5},{'start':'2023-02-06','factor':1.2}])
+    for boundary in boundaries:
+        if raw>=boundary['start']:return Decimal(str(boundary['factor']))
     return Decimal(1)

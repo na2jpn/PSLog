@@ -14,7 +14,20 @@ def validate(event):
     from contest_rules import keys,number
     from contest_event import lists
     spec=event.get('regional',{})
-    keys(spec,set(spec).intersection({'base_call_duplicates','sent_scope','checklog_code','entry_set','declarations','local_codes','outside_category_checklog','cw_award','club_sent_codes','profile','local_a','local_b','postal_codes','checklog_prefixes','missing_exchange'}),'地域大会拡張')
+    keys(spec,set(spec).intersection({'base_call_duplicates','sent_scope','checklog_code','entry_set','declarations','local_codes','outside_category_checklog','cw_award','club_sent_codes','profile','local_a','local_b','postal_codes','checklog_prefixes','missing_exchange','kyoto_newcomer'}),'地域大会拡張')
+    if 'kyoto_newcomer' in spec:
+        from contest_qualification import date_value
+        n=spec['kyoto_newcomer']
+        keys(n,('date','boundaries'),'京都ニューカマー係数')
+        if spec.get('profile')!='kyoto':raise ValueError('京都の係数は京都規約で指定してください。')
+        end=date_value(n['date'])
+        if not isinstance(n['boundaries'],list) or len(n['boundaries'])!=3:raise ValueError('京都の係数境界は3段階です。')
+        previous=end
+        for b in n['boundaries']:
+            keys(b,('start','factor'),'京都係数境界')
+            start=date_value(b['start']);number(b['factor'],'京都係数')
+            if not start<previous or b['factor'] not in (2.5,1.5,1.2):raise ValueError('京都の係数境界が不正です。')
+            previous=start
     if 'cw_award' in spec and type(spec['cw_award']) is not bool:raise ValueError('電信表彰指定は真偽値です。')
     if 'outside_category_checklog' in spec and type(spec['outside_category_checklog']) is not bool:raise ValueError('種目外チェックログ指定は真偽値です。')
     if 'base_call_duplicates' in spec and type(spec['base_call_duplicates']) is not bool:raise ValueError('基本コール重複指定は真偽値です。')

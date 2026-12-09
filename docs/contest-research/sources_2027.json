@@ -1,0 +1,74 @@
+{
+  "qso_party_2027.html": {
+    "url": "https://www.jarl.org/Japanese/1_Tanoshimo/1-1_Contest/qso_party_rules.html",
+    "sha256": "b004adc3706015a5be89ba9f9f05bd38542fcd71cbf49add03f43a30aec8798d",
+    "bytes": 7171,
+    "checked": "2026-12-10"
+  },
+  "all_kumamoto_2027.pdf": {
+    "url": "https://www.jarl.com/kmtest/2027kiyaku.pdf",
+    "sha256": "67945a27157681e68387211ea540390b8b6e6e09ad42dda3f0714cb8477b6fce",
+    "bytes": 210388,
+    "checked": "2026-12-10"
+  },
+  "all_miyagi_2027.html": {
+    "url": "https://newsletter.jarl.org/article/show/56",
+    "sha256": "83363eb10acf3f299e3efd22b606d5e5ee86d84e03ef6ec254f50a4703e9061f",
+    "bytes": 16548,
+    "checked": "2026-12-10"
+  },
+  "all_hyogo_2027.pdf": {
+    "url": "https://www.jarl.com/hyogo/contest/contest2027/2027-ALL-HG_rule.pdf",
+    "sha256": "8eb77321a1e3b9bc990a8b600a737a55b4ac6a5f4052b25b8f799be83323531c",
+    "bytes": 315223,
+    "checked": "2026-12-10"
+  },
+  "toyama_emergency_2027.pdf": {
+    "url": "https://www.jarl.com/toyama/26ham/50OSO.pdf",
+    "sha256": "c97b9bfa1d94fb3f302b44956f700b594596b00268dcc39becd1bcc704a0f3ac",
+    "bytes": 261642,
+    "checked": "2026-12-10"
+  },
+  "all_miyagi_submission_2027_reference.html": {
+    "url": "https://ja7rl.sakura.ne.jp/contestlogmaker.html",
+    "sha256": "91c836b9c54911092056352037c3c697855fb4f8d0e94ee053a2ada2cc3af2b1",
+    "bytes": 6755,
+    "checked": "2026-12-10"
+  },
+  "kcj_topband_2027.pdf": {
+    "url": "https://kcj-cw.com/contest/rule/2027_43_top_ja_t.pdf",
+    "sha256": "734aaf124b4023120e3bdde8321f2ad29b149d49f4a1f69213d69b492df36765",
+    "bytes": 177600,
+    "checked": "2026-12-10"
+  },
+  "hiroshima_was_submission_2027.html": {
+    "url": "https://hs-contest.org/was-2027-report/",
+    "sha256": "944dc32b951639155b3595fe27e197669a6c8ada207d40a0fcf1eb4bc437b320",
+    "bytes": 41607,
+    "checked": "2026-12-10"
+  },
+  "hiroshima_was_2027.html": {
+    "url": "https://hs-contest.org/was-2027-rule/",
+    "sha256": "56e92a6d133f8680a4ca62ab53a1309e6855b6307a18baf8af600fdd16cd5488",
+    "bytes": 58576,
+    "checked": "2026-12-10"
+  },
+  "kyoto_2027.pdf": {
+    "url": "https://je3zpz.ampr.org/kt_test/kt71-kiyaku.pdf",
+    "sha256": "1362bb88f4e34ab93e3f19d343507e46a07a38cf97aba1248e2fe0cc57a68672",
+    "bytes": 376668,
+    "checked": "2026-12-10"
+  },
+  "iwate_winter_2027.pdf": {
+    "url": "https://jarl-iwate.com/wp-content/uploads/d4eb26b90bd9a5351dcda398a8138cc1.pdf",
+    "sha256": "e4ea791d98df4fb72ba8d8b00be9412bed44ec4ec974b14184093ebe6bbb7121",
+    "bytes": 122115,
+    "checked": "2026-12-10"
+  },
+  "tokai_qso_2027.html": {
+    "url": "https://www.tokai-jarl.jp/tkitest/regulation/67th-tkiqso.html",
+    "sha256": "cf84806de71e9bcdafd243b032025d5a17320d6b1282c9001de63e793ec22738",
+    "bytes": 16136,
+    "checked": "2026-12-10"
+  }
+}

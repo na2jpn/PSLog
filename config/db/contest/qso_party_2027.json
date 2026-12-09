@@ -1,0 +1,16 @@
+{
+  "source": "qso_party_2027.html",
+  "inside": [],
+  "outside": [],
+  "id": "qso_party",
+  "year": 2027,
+  "municipal_source_versions": {
+    "jcc": "2019-05-01",
+    "jcg": "2018-10-01",
+    "ward": "2024-01-01",
+    "history": "2024-01-01"
+  },
+  "sha256": "b004adc3706015a5be89ba9f9f05bd38542fcd71cbf49add03f43a30aec8798d",
+  "url": "https://www.jarl.org/Japanese/1_Tanoshimo/1-1_Contest/qso_party_rules.html",
+  "checked": "2026-12-10"
+}

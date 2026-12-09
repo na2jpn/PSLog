@@ -1,4 +1,4 @@
-"""PSLog 1.25 application entry point and main/session UI."""
+"""PSLog 1.26 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess

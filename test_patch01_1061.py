@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parent
 
 class Patch011061Tests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(VERSION,'1.25')
+        self.assertEqual(VERSION,'1.26')
 
     def test_partial_datetime_boundaries(self):
         self.assertEqual(prefix_boundary('20260915',False),'20260915000000')
@@ -158,7 +158,7 @@ class Patch011061Tests(unittest.TestCase):
             try:r=loads(p.read_text(encoding='utf-8-sig'))
             except ValueError:continue
             if 'opplace' in r.get('event',{}).get('submission',{}).get('required_fields',[]):got.append(r['id'])
-        self.assertEqual(sorted(got),sorted(['all_chiba','all_hyogo','kcj','kcj-topband']))
+        self.assertEqual(set(got),{'all_chiba','all_hyogo','kcj','kcj-topband'})
         import re
         occurrences=[]
         for p in (ROOT/'devtools').glob('*.py'):
