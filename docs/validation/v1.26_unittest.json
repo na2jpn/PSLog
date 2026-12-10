@@ -1,7 +1,7 @@
 {
   "version": "1.26",
   "date": "2026-12-10",
-  "base_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
+  "base_commit": "0b7748a6971c989048d772bd849a49d96257dd9c",
   "python": "3.12.16",
   "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
   "pyside": "6.8.3",
@@ -9,7 +9,7 @@
   "command": "python -m unittest discover -q",
   "full_suite": {
     "tests": 1196,
-    "seconds": 37.154,
+    "seconds": 57.967,
     "result": "OK",
     "exit_code": 0
   },
@@ -33,5 +33,6 @@
     "v1.26_toyama_2027.png"
   ],
   "windows_executable_build_performed": false,
-  "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged"
+  "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged",
+  "kcwa_region_guidance": "820x620 dialog: example ST and two-letter-only explanation visible; saved Saitama retained, mismatched Saitama/ST shows both values and correction destination; ST passes scoring."
 }

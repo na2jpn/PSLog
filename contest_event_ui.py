@@ -110,7 +110,16 @@ class EventDialog(SafeDialog):
         notice=QLabel('初期値は規約の日時です。年度を含め変更できます。枠外の交信は警告のみで採点・出力を継続します。QSO原本の日時は変更しません。');notice.setWordWrap(True);form.addRow(notice)
         self.declarations={}
         for ident,label in event.get('regional',{}).get('declarations',{}).items():
-            w=QLineEdit(context.get('declarations',{}).get(ident,''));form.addRow(label,w);self.declarations[ident]=w
+            w=QLineEdit(context.get('declarations',{}).get(ident,''))
+            kcwa_region=event.get('regional',{}).get('profile')=='kcwa' and ident=='own_region'
+            if kcwa_region:
+                label='自局の地域略称'
+                w.setPlaceholderText('例：埼玉は ST（英字2文字）')
+                w.setToolTip('KCWA規約の「KCJ制定都府県支庁略称」を入力します。埼玉はST、東京はTKです。県名・住所・連番は含めません。')
+            form.addRow(label,w);self.declarations[ident]=w
+            if kcwa_region:
+                note=QLabel('自局の地域略称は英字2文字です。例：埼玉は ST、東京は TK。送信番号が ST001 の場合、この欄には ST を入力します。Saitama・埼玉・13・ST001 は入れません。規約の「KCJ制定都府県支庁略称」を使用します。')
+                note.setWordWrap(True);form.addRow(note)
         self.entry_categories={}
         if event.get('regional',{}).get('entry_set'):
             policy=event['regional']['entry_set'];note=QLabel(f'今回提出する全種目（最大{policy["max"]}件）を選択してください。出力は現在の種目ごとに独立して作成します。');note.setWordWrap(True);form.addRow(note)

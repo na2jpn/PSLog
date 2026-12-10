@@ -4,8 +4,8 @@
   "version": "1.26",
   "status": "CANONICAL_FULL_SOURCE",
   "created_at": "2026-12-10",
-  "base_github_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
-  "base_github_tree": "9d4677a8814e8a57a447ad8350be6b591e624b1a",
+  "base_github_commit": "0b7748a6971c989048d772bd849a49d96257dd9c",
+  "base_github_tree": "a146143204ebbb0a52ab15314d4e97a464d30ebd",
   "integrates": [
     "1.22 canonical with FIX1 and All Osaka correction",
     "QRP Club 2026 r2 official name",
@@ -27,12 +27,13 @@
     "Kyoto 2027 band windows and newcomer boundaries; Toyama 1978 municipalities and PDF round; Hyogo QRP CW exception",
     "NYP initial period set to 2027; saved workspace input preserved",
     "User-facing 1.25 history omits developer build-script rename",
-    "1.26 FIX1: KCWA checked domestic-individual counterpart confirmation applies to missing per-QSO metadata; explicit conflicts remain errors"
+    "1.26 FIX1: KCWA checked domestic-individual counterpart confirmation applies to missing per-QSO metadata; explicit conflicts remain errors",
+    "KCWA region input guidance: two-letter prefecture code examples and actionable mismatch details; scoring requirements unchanged"
   ],
   "verification": {
     "version": "1.26",
     "date": "2026-12-10",
-    "base_commit": "81241ba74cf2638c2efab26cf2b7bbd8f9cba2fc",
+    "base_commit": "0b7748a6971c989048d772bd849a49d96257dd9c",
     "python": "3.12.16",
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
     "pyside": "6.8.3",
@@ -40,7 +41,7 @@
     "command": "python -m unittest discover -q",
     "full_suite": {
       "tests": 1196,
-      "seconds": 37.154,
+      "seconds": 57.967,
       "result": "OK",
       "exit_code": 0
     },
@@ -64,7 +65,8 @@
       "v1.26_toyama_2027.png"
     ],
     "windows_executable_build_performed": false,
-    "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged"
+    "kcwa_checked_counterparts_with_empty_metadata": "score and JARL export passed; explicit conflicting metadata rejected; originals unchanged",
+    "kcwa_region_guidance": "820x620 dialog: example ST and two-letter-only explanation visible; saved Saitama retained, mismatched Saitama/ST shows both values and correction destination; ST passes scoring."
   },
   "files": {
     ".gitattributes": {
@@ -84,8 +86,8 @@
       "sha256": "2648afdea4b7f6461eff8aee7a36fa32773ef40f47566c9dfce11f7cca915308"
     },
     "CHANGELOG.md": {
-      "bytes": 36472,
-      "sha256": "0b0e2abc5d02cd7b49fe9f23eac2d3867284fe6bb0f8c81dec0f9b3e1a5ec880"
+      "bytes": 36652,
+      "sha256": "aa6f1f7bb378043f53e0cbed9f48c691cc7565a6c12defc85d52a7e7f7e51eb1"
     },
     "FIX1_README.md": {
       "bytes": 973,
@@ -144,8 +146,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "README.md": {
-      "bytes": 14747,
-      "sha256": "e6c687b1aced9cc5e79f2d10cc9c608bf1b2025c0d8c23f2660cdb154816f850"
+      "bytes": 14927,
+      "sha256": "0258db7e8f15f810e4c21ca8959f0810590736d5e93cab254aab6baf06ae77f5"
     },
     "RELEASE_NOTES_1.20.md": {
       "bytes": 2664,
@@ -172,8 +174,8 @@
       "sha256": "c02dd2bd7ec6cf6c0977871db86a8b59b53fa993e1722dac8117da2114af129d"
     },
     "RELEASE_NOTES_1.26.md": {
-      "bytes": 1099,
-      "sha256": "f641a5b78166f18731e6faaf30516643e9ceecc0267ebcfa52687b52e555de11"
+      "bytes": 1279,
+      "sha256": "704809d48a80eb772b7be05d21614396831465f458099eaf04fc11a3357e8868"
     },
     "SAVE_LOCATION.md": {
       "bytes": 1623,
@@ -184,8 +186,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "USER_GUIDE.txt": {
-      "bytes": 31292,
-      "sha256": "98135f05dbb0cddaaa293b884fa7ccbf4a6faa1d3d33d30dc1ffa075ac3695a4"
+      "bytes": 31732,
+      "sha256": "95b249ce247d5eb0513eab6e5c5b9a3fe455ff5fd2b0f7ecd4b28547b0f59565"
     },
     "WINDOWS_BUILD.md": {
       "bytes": 6825,
@@ -1288,16 +1290,16 @@
       "sha256": "4ee0723a2bfd73b074186a95860b38bdf7e4766bb063d1738ad4c5bfde950770"
     },
     "contest_event_ui.py": {
-      "bytes": 23204,
-      "sha256": "83e4ce29370ccd298c18e5ca5349ec94b37f1b623d5877e151d3bae5d20b9ce0"
+      "bytes": 24036,
+      "sha256": "abaa07c04c37d97c9829b2be397807db02da4a7f7d815ef972dbaaff5084534c"
     },
     "contest_export.py": {
       "bytes": 35736,
       "sha256": "136f0db0e4dc20ace73b416323d9a9bec515f303caa958f291b2128c1d4a1bc4"
     },
     "contest_final9.py": {
-      "bytes": 17216,
-      "sha256": "c7c22945160d438d0c5bfd7a01e1422fc831b68bd469dce5b1b7f1effc32b566"
+      "bytes": 17465,
+      "sha256": "d9584f3137b9387a5c164338e85936ede533422595d7865e71280a3d326e3960"
     },
     "contest_guidance.py": {
       "bytes": 1456,
@@ -2116,8 +2118,8 @@
       "sha256": "e660af72713dac5a0ac71c54cd84c9d3eba0796f76fcd359f3f44fb166f8fc14"
     },
     "docs/VALIDATION_1.26.md": {
-      "bytes": 3197,
-      "sha256": "271bf91b69e0cedc552fffe1397bbc51988e25ae5bfd3484dd36524f14eb5b70"
+      "bytes": 3949,
+      "sha256": "d615b7aab0f0f3fce80f502b4c9d0e7caf72f12d7689f32255488f38408a3cc7"
     },
     "docs/activity-research/AJA_STAGE9_SOURCES.md": {
       "bytes": 1025,
@@ -4504,8 +4506,8 @@
       "sha256": "e2105378e5606150987435c5fd08187d54e1b952dc6c6d278acf1ffef41f2341"
     },
     "docs/validation/v1.26_unittest.json": {
-      "bytes": 1103,
-      "sha256": "388dca6110e2a4af6e8344a82b30333cd228b34ea54249f37fbfe2d2449e58de"
+      "bytes": 1311,
+      "sha256": "13826c3dbd8b617cbce1dcec7018bc6f1df112fb31049955c3a2eeb21b033582"
     },
     "docs/validation/ver1.17/baseline_native_summary.json": {
       "bytes": 806,
@@ -4652,8 +4654,8 @@
       "sha256": "139a5558512c3d81cfeb3a7b39db53435346388dca4360e1525799bed12687f4"
     },
     "meta/UPDATE_HISTORY.txt": {
-      "bytes": 30460,
-      "sha256": "5618c798ac89306660c296ef512f5eff6ee19c80b4eb2468b3db50e72f3e875d"
+      "bytes": 30640,
+      "sha256": "6d9dbfaba04c0c44a4402f23b27798157cbd5060aa117dc69adf9a34c5a0d353"
     },
     "mode_text.py": {
       "bytes": 1297,
