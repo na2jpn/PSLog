@@ -1,11 +1,9 @@
 """Known independent QSL markers; preserve all unrelated note text."""
 import re
-from model import QSL_FLAGS
+from qsl_registry import QSL_FLAGS, METHODS, TOKEN
 from storage import StorageError
 from remarks_sections import primary,replace_primary
 
-METHODS = ('BURO.R','CARD.R','1way.R','Direct.R','LoTW.R','eQSL.R','hQSL.R','QRZ.R','Other.R')
-TOKEN = re.compile(r'(?<![\w./-])(?:'+ '|'.join(re.escape(x) for x in sorted(set(METHODS) | {m[:-2] for m in METHODS},key=len,reverse=True))+r')(?![\w./-])',re.I)
 
 
 def tokens(remarks):
@@ -41,6 +39,8 @@ def _collapse_selected_tokens(text,method):
         if not seen:
             seen=True;return method
         return ''
+    if sum(m.group().casefold() in wanted for m in TOKEN.finditer(text))==1:
+        return TOKEN.sub(repl,text)
     updated=TOKEN.sub(repl,text)
     updated=re.sub(r'[ \t]{2,}',' ',updated)
     updated=re.sub(r' +([,;])',r'\1',updated)
@@ -57,4 +57,4 @@ def change(remarks, method):
         updated=_collapse_selected_tokens(rmks1,method)
     else:
         updated=rmks1+(' ' if rmks1 and not rmks1[-1].isspace() else '')+method
-    return replace_primary(remarks,updated),first,buro
+    return (remarks if updated==rmks1 else replace_primary(remarks,updated)),first,buro

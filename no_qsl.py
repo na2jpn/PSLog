@@ -2,13 +2,13 @@
 from dataclasses import dataclass,replace
 from pathlib import Path
 import re
+from qsl_registry import ANY_RECEIPT as RECEIPT
 from input_normalization import callsign
 from logbook_sources import file_identity
 from qsl_marks import tokens,TOKEN
 from remarks_sections import primary,replace_primary
 from storage import StorageError
 
-RECEIPT=re.compile(r'(?<![\w./-])[A-Za-z0-9][A-Za-z0-9_-]*\.R(?![\w./-])',re.I)
 
 def received(remarks):
     return bool(RECEIPT.search(primary(remarks)))

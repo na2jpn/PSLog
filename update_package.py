@@ -18,6 +18,7 @@ import hashlib
 import json
 import re
 import stat
+import zlib
 
 from storage import StorageError
 
@@ -104,7 +105,7 @@ def _file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def installation_matches(info: UpdateInfo, data_root) -> bool:
+def installation_matches(info: UpdateInfo, data_root, *, cancelled=None) -> bool:
     """Return True only when the installed managed payload matches this package."""
     root = Path(data_root).resolve()
     if not root.is_dir():
@@ -124,7 +125,12 @@ def installation_matches(info: UpdateInfo, data_root) -> bool:
         path = root / Path(*removed.split('/'))
         if path.exists() or path.is_symlink():
             return False
-    for logical, expected in info.files.items():
+    # For a same-version rebuild the executable usually differs. Check it
+    # before reading the much larger, generally unchanged Qt runtime.
+    for logical in sorted(info.files, key=lambda name: name.casefold() != 'pslog.exe'):
+        if cancelled and cancelled():
+            raise InterruptedError()
+        expected = info.files[logical]
         path = root / Path(*logical.split('/'))
         if not path.is_file():
             return False
@@ -136,7 +142,7 @@ def installation_matches(info: UpdateInfo, data_root) -> bool:
     return True
 
 
-def classify_update(info: UpdateInfo, current_version: str, data_root=None) -> str:
+def classify_update(info: UpdateInfo, current_version: str, data_root=None, *, cancelled=None) -> str:
     candidate = version_number(info.version)
     current = version_number(current_version)
     if candidate > current:
@@ -145,7 +151,7 @@ def classify_update(info: UpdateInfo, current_version: str, data_root=None) -> s
         return UPDATE_DOWNGRADE
     if data_root is None:
         return UPDATE_SAME
-    return UPDATE_SAME if installation_matches(info, data_root) else UPDATE_REINSTALL
+    return UPDATE_SAME if installation_matches(info, data_root, cancelled=cancelled) else UPDATE_REINSTALL
 
 
 def version_number(value: str) -> Decimal:
@@ -191,9 +197,11 @@ def _root_present(root: str, hashes: dict[str, str], directories: set[str], extr
             or any(name.startswith(prefix) for name in extra_files))
 
 
-def _validate_hashes(archive, hashes, file_infos):
+def _validate_hashes(archive, hashes, file_infos, progress):
     if not isinstance(hashes, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in hashes.items()):
         raise StorageError('更新ファイル一覧が不正です。')
+    total = sum(item.file_size for item in file_infos.values())
+    done = 0
     for logical, expected in hashes.items():
         if not re.fullmatch(r'[0-9a-f]{64}', expected):
             raise StorageError('更新ファイルの検証情報が不正です: ' + logical)
@@ -205,8 +213,16 @@ def _validate_hashes(archive, hashes, file_infos):
         member = 'PSLog/' + p.as_posix()
         if member not in file_infos:
             raise StorageError('更新ZIPのファイル一覧と更新情報が一致しません。')
-        digest = hashlib.sha256(archive.read(member)).hexdigest()
-        if digest != expected:
+        # ZipExtFile checks CRC as it reaches EOF. Hash that same stream:
+        # no second decompression and no full DLL allocation.
+        digest = hashlib.sha256()
+        with archive.open(file_infos[member]) as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                digest.update(chunk)
+                done += len(chunk)
+                if progress:
+                    progress(done, total)
+        if digest.hexdigest() != expected:
             raise StorageError('更新ZIPの内容が更新情報と一致しません: ' + logical)
 
 
@@ -226,7 +242,7 @@ def _validate_new_root_name(root: str, hashes: dict[str, str], directories: set[
             raise StorageError('更新対象ルートが更新ZIPにありません: ' + root)
 
 
-def _inspect_versionup(archive, path, file_infos, directories):
+def _inspect_versionup(archive, path, file_infos, directories, progress):
     try:
         manifest = json.loads(archive.read(VERSIONUP_PATH).decode('utf-8'))
     except (ValueError, UnicodeError) as e:
@@ -259,7 +275,7 @@ def _inspect_versionup(archive, path, file_infos, directories):
         raise StorageError('同じルートを更新対象と削除対象の両方には指定できません。')
 
     hashes = manifest.get('files')
-    _validate_hashes(archive, hashes, file_infos)
+    _validate_hashes(archive, hashes, file_infos, progress)
 
     # versionup.json itself and the optional legacy transition manifest are
     # metadata, not ordinary payload entries listed in the v2 file hash map.
@@ -293,15 +309,20 @@ def _inspect_versionup(archive, path, file_infos, directories):
             legacy = json.loads(archive.read(MANIFEST_PATH).decode('utf-8'))
         except (ValueError, UnicodeError) as e:
             raise StorageError('互換更新情報を読み込めません。') from e
-        if legacy.get('product') != 'PSLog' or str(legacy.get('version','')).strip() != version:
+        if not isinstance(legacy, dict) or legacy.get('product') != 'PSLog' or str(legacy.get('version','')).strip() != version:
             raise StorageError('versionup情報と互換更新情報のバージョンが一致しません。')
+    if LEGACY_MANIFEST_PATH in file_infos:
+        # Extra transition metadata is excluded from the payload hash map.
+        with archive.open(LEGACY_MANIFEST_PATH) as stream:
+            while stream.read(1024 * 1024):
+                pass
 
     packaged = str(manifest.get('packaged_utc', ''))
     return UpdateInfo(Path(path).resolve(), version, packaged, hashes, managed_tuple,
                       _logical(VERSIONUP_PATH), removed_tuple, 'versionup')
 
 
-def _inspect_legacy(archive, path, file_infos, directories):
+def _inspect_legacy(archive, path, file_infos, directories, progress):
     manifest_paths = [p for p in (MANIFEST_PATH, LEGACY_MANIFEST_PATH) if p in file_infos]
     if not manifest_paths:
         raise StorageError('PSLog更新情報がありません。正式なWindows版ZIPを選択してください。')
@@ -335,7 +356,7 @@ def _inspect_legacy(archive, path, file_infos, directories):
         raise StorageError('旧形式のPSLog更新情報の場所が不正です。')
 
     hashes = manifest.get('files')
-    _validate_hashes(archive, hashes, file_infos)
+    _validate_hashes(archive, hashes, file_infos, progress)
     actual_logical = {_logical(name) for name in file_infos if name != manifest_path}
     if set(hashes) != actual_logical:
         raise StorageError('更新ZIPのファイル一覧と更新情報が一致しません。')
@@ -351,7 +372,7 @@ def _inspect_legacy(archive, path, file_infos, directories):
                       _logical(manifest_path), (), 'legacy')
 
 
-def inspect_update(path, current_version: str | None = None, require_newer: bool = False) -> UpdateInfo:
+def inspect_update(path, current_version: str | None = None, require_newer: bool = False, *, progress=None) -> UpdateInfo:
     path = Path(path).resolve()
     if not path.is_file():
         raise StorageError('更新ZIPが見つかりません。')
@@ -362,8 +383,6 @@ def inspect_update(path, current_version: str | None = None, require_newer: bool
                 raise StorageError('更新ZIP内のファイル数が多すぎます。')
             if sum(i.file_size for i in infos) > MAX_UNCOMPRESSED:
                 raise StorageError('更新ZIPの展開後サイズが大きすぎます。')
-            if archive.testzip() is not None:
-                raise StorageError('更新ZIPの検証に失敗しました。')
             seen = set()
             file_infos = {}
             directories = set()
@@ -376,17 +395,21 @@ def inspect_update(path, current_version: str | None = None, require_newer: bool
                 if info.flag_bits & 0x1:
                     raise StorageError('暗号化ZIPには対応していません。')
                 if info.is_dir():
+                    if info.file_size or archive.read(info):
+                        raise StorageError('更新ZIPのフォルダー情報が不正です。')
                     logical = _logical(name)
                     if logical:
                         directories.add(logical.rstrip('/'))
                 else:
+                    if name != info.filename:
+                        raise StorageError('更新ZIPのファイル名が不正です。')
                     file_infos[name] = info
 
             if VERSIONUP_PATH in file_infos:
-                info = _inspect_versionup(archive, path, file_infos, directories)
+                info = _inspect_versionup(archive, path, file_infos, directories, progress)
             else:
-                info = _inspect_legacy(archive, path, file_infos, directories)
-    except (BadZipFile, OSError) as e:
+                info = _inspect_legacy(archive, path, file_infos, directories, progress)
+    except (BadZipFile, OSError, EOFError, zlib.error, NotImplementedError) as e:
         raise StorageError('更新ZIPを読み込めません: ' + str(e)) from e
 
     if current_version is not None and require_newer and not is_newer(info.version, current_version):

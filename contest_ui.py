@@ -24,6 +24,10 @@ def rule_number_candidates(rule,remarks,filter_text=''):
     return found,found
 
 def sync_rule_exchange_fields(rule,draft):
+    from contest_ja0 import applies
+    if applies(rule or {}):
+        draft.pop('area',None)
+        return
     spec=(rule or {}).get('event',{}).get('exchange',{})
     received=str(draft.get('received','')).strip()
     if not received:return

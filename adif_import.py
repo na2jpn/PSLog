@@ -12,10 +12,10 @@ BANDS={'160m':'1.8','80m':'3.5','60m':'5','40m':'7','30m':'10','20m':'14','17m':
 # ADIF international band ranges in MHz, not an assertion of local authorization.
 RANGES=[('1.8','2','1.8'),('3.5','4','3.5'),('5.06','5.45','5'),('7','7.3','7'),('10.1','10.15','10'),('14','14.35','14'),('18.068','18.168','18'),('21','21.45','21'),('24.89','24.99','24'),('28','29.7','28'),('50','54','50'),('70','71','70'),('144','148','144'),('222','225','222'),('420','450','430'),('902','928','902'),('1240','1300','1200'),('2300','2450','2400'),('3300','3500','3300'),('5650','5925','5600'),('10000','10500','10000'),('24000','24250','24000')]
 
-def read_adi(data):
+def read_adi(data, *, allow_unicode=False, allow_empty=False):
     try:text=data.decode('utf-8-sig')
     except UnicodeDecodeError as e:raise InvalidLog('ADIをUTF-8/ASCIIとして読めません。') from e
-    if not text.isascii():raise InvalidLog('この版のADI入力はASCIIのみです。日本語はADXを使用してください。')
+    if not allow_unicode and not text.isascii():raise InvalidLog('この版のADI入力はASCIIのみです。日本語はADXを使用してください。')
     records=[];fields={};pos=0;header=True;seen=False
     tag=re.compile(r'<([A-Za-z][A-Za-z0-9_]*)(?::([0-9]+)(?::([A-Za-z]))?)?>')
     while pos<len(text):
@@ -41,7 +41,7 @@ def read_adi(data):
             if name in fields:raise InvalidLog('同じADIF項目が重複しています: '+name)
             fields[name]=text[pos:end];pos=end
     if fields:raise InvalidLog('最後の交信にEORがありません。')
-    if not records:raise InvalidLog('ADIFに交信レコードがありません。')
+    if not records and not allow_empty:raise InvalidLog('ADIFに交信レコードがありません。')
     return records
 
 def read_adx(data):

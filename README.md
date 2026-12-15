@@ -1,4 +1,4 @@
-# PSLog 1.26
+# PSLog 1.27
 
 ## 作者・保守担当 / Author and maintainer
 
@@ -23,6 +23,15 @@ PSLog本体は **GNU GPL v3以降（GPL-3.0-or-later）** で提供します。�
 PSLog is free software licensed under **GPL-3.0-or-later**. Third-party components and reference materials retain their respective licenses and notices. The common license does not relicense third-party works.
 
 Windows配布ZIPにもライセンスを同梱します。Python、PySide6/Qt、PyInstaller、xlrd、pyserial、CTY等の第三者コンポーネント・参照資料の条件は個別に適用されます。
+
+## Ver1.27 の変更
+
+- QSL Worldの受領を「QSLWorld.R」で記録できるようにしました。ログ編集、QSL受領一括処理、受領済み集計に対応し、QSLの追加ボタンを段組みで表示します。
+- 「ツール」に「eQSL.cc受領確認」を追加しました。未読カードの取得、保存済みADIFの読み込み、元ログのRMKS・送信RSTの確認、返信、受領記録の反映ができます。送信済みの「eQSL」は受領時に「eQSL.R」に置き換えます。
+- eQSL.ccのカード表示、選択したカードのArchiveへの移動と照合、送信結果が不明な場合のOutBox照合に対応しました。処理結果は交信ごとに画面とTXTで確認でき、ノーログはCSVに保存できます。Windows版では自局・QTH別にパスワードを保存し、次回から自動入力できます。
+- JCC/JCGのログ一括処理で、HIS QTHとJCC/JCGの変更前後を交信ごとに確認できるようにしました。RMKSとRMKS2を区別し、総務省DBの所在地から補完する方法を追加しました。
+- 2026年のALL JA0 1.8MHzコンテスト（C18・F18）の採点と提出ログ作成を改善しました。管内・管外別のマルチ判定、移動局の扱い、3桁連番の確認に対応し、対象時間外・部門外の交信を提出ログから除外します。
+- バージョンアップ時の更新ZIPの確認を高速化し、進み具合を表示するようにしました。
 
 ## Ver1.26 の変更
 

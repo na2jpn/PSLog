@@ -63,7 +63,7 @@
     "categories": [
       {
         "id": "C18",
-        "name": "SO 電信",
+        "name": "1.8MHz個人局電信部門",
         "bands": [
           "1.9"
         ],
@@ -1076,16 +1076,11 @@
           "998",
           "999"
         ],
-        "operator": "SO",
-        "regional": {
-          "required_declarations": [
-            "license_location"
-          ]
-        }
+        "operator": "SO"
       },
       {
         "id": "F18",
-        "name": "SO 電信電話",
+        "name": "1.8MHz個人局電信電話部門",
         "bands": [
           "1.9"
         ],
@@ -2101,18 +2096,11 @@
           "998",
           "999"
         ],
-        "operator": "SO",
-        "regional": {
-          "required_declarations": [
-            "license_location"
-          ]
-        }
+        "operator": "SO"
       }
     ],
     "required_flags": [
-      "国内の規約対象局として、実運用地・使用周波数・免許範囲・完全な番号交換を確認した",
-      "大会原典の運用制限と提出数を確認し、未受信番号を事後に補っていない（申告得点・審査前）",
-      "国内交信・ゲストなし・同局同帯1交信、相手ログ照合前の申告である。送受信連番は実交換の3桁であり再採番していない"
+      "国内局同士の交信で、送受信番号は実際に交換した3桁連番。ゲスト運用はしていない。"
     ],
     "duplicate_fields": [
       "call",
@@ -3147,9 +3135,10 @@
     },
     "regional": {
       "declarations": {
-        "license_location": "免許県・常置場所・実運用県（0コールの管外運用も区別）"
+        "ja0_license_pref": "免許を受けた県（該当局のみ）"
       },
-      "profile": "ja0_serial"
+      "profile": "ja0_serial",
+      "base_call_duplicates": true
     },
     "submission": {
       "formats": [
@@ -3157,16 +3146,28 @@
       ],
       "zone": "JST",
       "contest": "ALL JA0 1.8MHzコンテスト",
-      "instructions": "2026年版、12月19日21～23時JST。JARL JST・専用列順。実交換連番は001形式の3桁を維持し振り直さない。締切2026-12-31（紙は消印有効、50交信まで）。電子提出先・手順は https://jarl-nn.asama-net.com/index.php?html_id=00000023 を確認。自動提出しません。",
+      "instructions": "12月19日21:00～23:00（JST、23:00は対象外）。PSLogの1.9／1.8 MHzは提出時に1.8と表記。送受信はRS(T)＋001からの3桁連番。移動局は運用地欄に県名を記載。0エリアコールで管外住所の場合は免許を受けた県も記載。締切2026年12月31日。メール件名は提出局コールのみ。提出先・Web受付は https://jarl-nn.asama-net.com/index.php?html_id=00000023 を参照。",
       "required_fields": [
         "email"
-      ]
+      ],
+      "row_scope": "category",
+      "band_labels": {
+        "1.9": "1.8"
+      },
+      "order": "time"
     },
     "rule_view": {
-      "points_display": "0エリア管内局との交信3点、管外局との交信1点。登録大会は2026年の1.8MHz部門です。",
+      "points_display": "0エリアのコール（/1等を含む）または0エリア内で運用する局は3点、その他の国内局は1点。総得点は得点合計×マルチ数。",
       "counterparts": "国内局同士の交信が有効。",
       "call_method": "公式規約に定型のCQ呼び出し指定なし。",
-      "submission_deadline": "2026年12月31日（紙は消印有効）"
+      "submission_deadline": "2026年12月31日（電子は23:59 JSTまで、紙は消印有効）",
+      "participants": "国内の個人局・社団局のシングルオペ（電信 C18／電信電話 F18）。SWL（S18）は別規定で、PSLogの提出対象外。",
+      "movement": "移動運用は運用地欄に県名を記入。0エリアのコールで住所が管外の場合は、免許を受けた県も記入。",
+      "frequency": "1.8MHz帯のJARLコンテスト周波数。PSLogでは1.9／1.8 MHzの両表記を同じバンドとして扱います。",
+      "exchange": "RS(T)＋001からの3桁連番。例：電信 599 009、電話 59 009。送信はRMKS2、受信はRMKSから実際の番号を取り込みます。",
+      "multipliers_display": "自局が管内：国内の相手局の異なるプリフィックス（JA5FNX/0はJA5）。自局が管外：管内局だけ、基本コールの2文字目と末尾の組合せ（JA0IXWはA_W、JK2VOC/0はK_C）。管外同士は1点、マルチなし。",
+      "restrictions": "ゲスト運用禁止。特別局等は入賞対象外。相手局のログが未提出の場合は主催者の照合で減点されます。",
+      "submission_notes": "電子ログはJST、1交信1行。メールの件名は提出局のコールサインのみ。長野県内のJARL登録クラブ所属で管内運用の場合はクラブ名・登録番号を記載。紙は50局まで。提出方法： https://jarl-nn.asama-net.com/index.php?html_id=00000023"
     }
   }
 }

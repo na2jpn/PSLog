@@ -25,6 +25,15 @@ class Entry:
     selected: list = field(default_factory=list)
     pick: object = None
 
+    def can_apply(self, hit):
+        return True
+
+    def unselected_state(self):
+        if len(self.candidates)>1:return '複数候補'
+        if self.candidates:return '一致・未選択' if self.can_apply(self.candidates[0]) else '要返信'
+        if self.manual_candidates:return '手動候補'
+        return '書式不正' if self.stamp is None else '未一致'
+
 @dataclass
 class Plan:
     source: Path
@@ -209,12 +218,16 @@ def prepare(repo,source,own,zone,method,encoding='utf-8-sig'):
     return Plan(source=source,snapshot=snapshot,own=own,zone=zone,method=method,encoding=encoding,entries=entries,snapshots=snapshots)
 
 def _decision_for_hit(plan,entry,hit,seen):
+    if not entry.can_apply(hit):
+        raise StorageError('未返信の交信があります。eQSL.ccで返信済みを確認してください。')
     key=(hit.path,hit.line);current=receipt_state(hit.qso.remarks,plan.method)
     after,first,buro=change(hit.qso.remarks,plan.method)
-    received=current['received'] and not current['sent'] and after==hit.qso.remarks
+    received=current['received'] and after==hit.qso.remarks
     manual=_hit_key(hit) in {_hit_key(x) for x in getattr(entry,'manual_candidates',[])}
     state='既受領スキップ' if received else '更新予定' if after!=hit.qso.remarks else '受領記録済み'
     reason=(f'既に {plan.method} 受領済み' if received else entry.reason)
+    if getattr(entry,'reply_confirmed',None)==(hit.path,hit.line):
+        reason='eQSL.ccで返信済みを手動確認'
     if manual and not received:
         diff=call_difference(entry.call,hit.qso.call)
         reason=f'{entry.reason} / 手動割当: {diff}'
@@ -238,11 +251,7 @@ def decisions(plan):
     for entry in plan.entries:
         chosen=selected_hits(entry)
         if not chosen:
-            if len(entry.candidates)>1:state='複数候補'
-            elif entry.candidates:state='一致・未選択'
-            elif getattr(entry,'manual_candidates',[]):state='手動候補'
-            elif entry.stamp is None:state='書式不正'
-            else:state='未一致'
+            state=entry.unselected_state()
             rows.append({'entry':entry,'hit':None,'state':state,'reason':entry.reason,'first':False,'buro':False,'buro_status':'','after':'','duplicate_of':'','received':False,'manual':False})
             continue
         for hit in chosen:

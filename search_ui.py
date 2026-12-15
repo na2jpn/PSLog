@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QLabe
 from model import QSO
 from mode_text import split_mode_value
 from qsl_marks import TOKEN as QSL_TOKEN,change as change_qsl_mark
+from qsl_registry import QUICK_METHODS
 from remarks_sections import primary as primary_remarks,split_for_ui,compose as compose_remarks,validate_component as validate_remarks_component
 from storage import StorageError,VERSION
 from window_tint import apply_window_tint
@@ -138,10 +139,10 @@ class EditDialog(QDialog):
                 label_widget=QWidget();label_row=QHBoxLayout(label_widget);label_row.setContentsMargins(0,0,0,0);label_row.setSpacing(8);label_row.addWidget(QLabel(label))
                 self.rmks2_toggle=QCheckBox('RMKS2を表示');self.rmks2_toggle.setChecked(bool(rmks2 or self.rmks_extras));label_row.addWidget(self.rmks2_toggle);label_row.addStretch()
                 e=QLineEdit(rmks1);self.inputs[key]=e;form.addRow(label_widget,e)
-                qsl_host=QWidget();qsl_row=QHBoxLayout(qsl_host);qsl_row.setContentsMargins(0,0,0,0);qsl_row.setSpacing(5)
-                for method in ('LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','CARD.R','Other.R'):
-                    b=button('['+method+']',lambda checked=False,m=method:self.add_qsl_receipt(m));self.qsl_buttons[method]=b;qsl_row.addWidget(b)
-                qsl_row.addStretch();form.addRow('QSL追加',qsl_host)
+                qsl_host=QWidget();qsl_row=QGridLayout(qsl_host);qsl_row.setContentsMargins(0,0,0,0);qsl_row.setSpacing(5)
+                for index,method in enumerate(QUICK_METHODS):
+                    b=button('['+method+']',lambda checked=False,m=method:self.add_qsl_receipt(m));self.qsl_buttons[method]=b;qsl_row.addWidget(b,index//4,index%4)
+                form.addRow('QSL追加',qsl_host)
                 self.rmks2=QLineEdit(rmks2);self.rmks2_label=QLabel('RMKS2');form.addRow(self.rmks2_label,self.rmks2)
                 self.rmks2.setVisible(self.rmks2_toggle.isChecked());self.rmks2_label.setVisible(self.rmks2_toggle.isChecked());self.rmks2_toggle.toggled.connect(self.rmks2_visibility_changed)
             else:
@@ -238,7 +239,7 @@ class QSLQuickDialog(QDialog):
     record is touched exactly once, when the user presses 保存.  閉じる discards
     the draft and leaves the original QSO unchanged.
     """
-    METHODS=('LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','CARD.R','Other.R')
+    METHODS=QUICK_METHODS
     def __init__(self,repo,hit,parent=None):
         super().__init__(parent);self.repo=repo;self.hit=hit;self.saved=False
         self.original=hit.qso
@@ -265,10 +266,10 @@ class QSLQuickDialog(QDialog):
 
         outer.addWidget(QLabel('RMKS（QSL受領記録）'))
         self.remarks=QLineEdit(hit.qso.remarks);self.remarks.setReadOnly(True);outer.addWidget(self.remarks)
-        qsl=QHBoxLayout();self.qsl_buttons={}
-        for method in self.METHODS:
-            b=button('['+method+']',lambda checked=False,m=method:self.add_qsl_receipt(m));self.qsl_buttons[method]=b;qsl.addWidget(b)
-        qsl.addStretch();outer.addLayout(qsl)
+        qsl=QGridLayout();self.qsl_buttons={}
+        for index,method in enumerate(self.METHODS):
+            b=button('['+method+']',lambda checked=False,m=method:self.add_qsl_receipt(m));self.qsl_buttons[method]=b;qsl.addWidget(b,index//4,index%4)
+        outer.addLayout(qsl)
         self.status=QLabel();self.status.setWordWrap(True);outer.addWidget(self.status)
 
         actions=QHBoxLayout();actions.addStretch()

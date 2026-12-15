@@ -10,11 +10,13 @@ import his_qth_batch as batch
 
 class LookupThread(QThread):
     completed=Signal(object,str);failed=Signal(str);progressed=Signal(int,int,str)
-    def __init__(self,repo,paths,own,limit,include_code,parent,start_at=''):
-        super().__init__(parent);self.repo=repo;self.paths=paths;self.own=own;self.limit=limit;self.include_code=include_code;self.start_at=start_at
+    def __init__(self,repo,paths,own,limit,include_code,parent,start_at='',*,period=None):
+        super().__init__(parent)
+        self.period=period
+        self.repo=repo;self.paths=paths;self.own=own;self.limit=limit;self.include_code=include_code;self.start_at=start_at
     def run(self):
         try:
-            rows,status=batch.lookup_batch(self.repo,self.paths,self.own,self.limit,self.include_code,cancelled=self.isInterruptionRequested,progress=self.progressed.emit,start_at=self.start_at)
+            rows,status=batch.lookup_batch(self.repo,self.paths,self.own,self.limit,self.include_code,cancelled=self.isInterruptionRequested,progress=self.progressed.emit,start_at=self.start_at,period=self.period)
             self.completed.emit(rows,status)
         except Exception as e:self.failed.emit(str(e))
 

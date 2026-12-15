@@ -8,7 +8,7 @@ from urllib.error import HTTPError,URLError
 from storage import StorageError,Snapshot,replace_bytes,operation_lock
 from logbook_sources import amateur_log_files,file_identity,base_station_call
 from locations import load as load_locations,qth_for_row
-from jccjcg_batch import unique_row_for_code,prefecture_qth_from_rmks
+from jccjcg_batch import unique_row_for_code,prefecture_qth_from_rmks,source_rows_for_period
 
 API='https://www.tele.soumu.go.jp/musen/list'
 from internet_common import USER_AGENT,request_bytes,InternetError,excerpt
@@ -133,17 +133,19 @@ class Candidate:
     def proposal(self,choice=''):return self.after
 
 
-def collect(repo,paths,own):
+def collect(repo,paths,own,*,period=None):
     own=base_station_call(own);allowed={p.resolve() for p in amateur_log_files(repo)};result=[]
     if not own:raise ValueError('自局コールを選択してください。')
-    for path in sorted({Path(p).resolve() for p in paths}):
+    paths=sorted({Path(p).resolve() for p in paths})
+    for path in paths:
         if path not in allowed or base_station_call(file_identity(path)[1])!=own:raise StorageError('選択自局のアマチュアログだけを指定してください。')
-        s=repo.open(path)
-        if s.log.issues:raise StorageError(path.name+' に読込問題があります。')
-        for line,q in s.log.records:
-            if '/' in q.call or not DOMESTIC.fullmatch(q.call.upper()) or q.his_qth.strip() not in ('','Japan'):continue
-            result.append(Candidate(s,s.snapshot,path,line,s.log.lines[line-1].raw,file_identity(path)[1],q))
-    return sorted(result,key=lambda c:(c.qso.date,c.qso.time,str(c.path),c.line))
+    # The standalone HIS QTH tool searches the entire log. Only the JCC/JCG
+    # wizard limits an unspecified period to the latest 2,000 QSOs.
+    start,end=period if period is not None else ('','')
+    for _,_,line,s,path,station,q in source_rows_for_period(repo,paths,own,start,end,recent_only=period is not None):
+        if '/' in q.call or not DOMESTIC.fullmatch(q.call.upper()) or q.his_qth.strip().casefold() not in ('','japan'):continue
+        result.append(Candidate(s,s.snapshot,path,line,s.log.lines[line-1].raw,station,q))
+    return result
 
 
 def validate_start(value):
@@ -156,11 +158,11 @@ def validate_start(value):
 
 def minute_key(q):return q.date.replace('-','')+q.time.replace(':','')[:4]
 
-def lookup_batch(repo,paths,own,limit=20,include_code=True,*,lookup=request_location,cancelled=lambda:False,progress=lambda done,total,call:None,interval=2.0,start_at=''):
+def lookup_batch(repo,paths,own,limit=20,include_code=True,*,lookup=request_location,cancelled=lambda:False,progress=lambda done,total,call:None,interval=2.0,start_at='',period=None):
     if not 1<=int(limit)<=1000:raise ValueError('処理件数は1～1000件にしてください。')
     if interval<0:raise ValueError('照会間隔を確認してください。')
     start_at=validate_start(start_at)
-    candidates=[c for c in collect(repo,paths,own) if not start_at or minute_key(c.qso)>=start_at]
+    candidates=[c for c in collect(repo,paths,own,period=period) if not start_at or minute_key(c.qso)>=start_at]
     candidates=candidates[:int(limit)];locations=load_locations(repo.root);cache={};last_request=None;processed=[];status='';processed_count=0
     for index,c in enumerate(candidates):
         if cancelled():status='中止しました。取得済み結果だけ保存できます。';break

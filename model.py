@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import re
+from qsl_registry import QSL_FLAGS
 from input_normalization import callsign as normalize_callsign, date_text, machine_text, time_text, jccjcg_code
 
 class InputError(ValueError):
@@ -9,7 +10,6 @@ class InputError(ValueError):
         super().__init__(message);self.field=field
 
 JST = timezone(timedelta(hours=9))
-QSL_FLAGS = {'LoTW.R','BURO.R','Direct.R','CARD.R','1way.R','eQSL.R','hQSL.R','QRZ.R','Other.R'}
 
 def now_jst():
     return datetime.now(JST)

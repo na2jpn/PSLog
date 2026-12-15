@@ -112,6 +112,9 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
     own,result=check(selection,rule,draft,context)
     if (format.startswith('JARL') or format=='所定様式PDF') and 'callsign' in info:
         own=validate_station(clean(info.get('callsign',''),'提出コールサイン',True),'')
+    import contest_ja0
+    if contest_ja0.applies(rule):
+        info=contest_ja0.submission(info,context or {},own,selection.rows[0][0])
     from contest_awards import submission_info
     if info.get('award_requests') and not format.startswith('JARL'):raise ValueError('大会内アワード申請はJARLサマリーへ記載してください。')
     info=submission_info(rule,entries(selection,draft),context or {},info)
@@ -191,7 +194,9 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
         data,warnings=cabrillo(selection,draft,result,info,template);ext='log';encoding=template['encoding']
     elif format=='zLog令和版CSV':data,warnings=zlog(selection,rule,draft,result,info);ext='csv';encoding='utf-8-sig'
     else:raise ValueError('未対応の提出形式です。')
-    if source_count!=len(selection.rows):warnings.append(f'提出部門の日時・バンド・モードに属さない{source_count-len(selection.rows)}行を提出用表示から除外しました。元ログは変更していません。')
+    if source_count!=len(selection.rows):
+        scope='日時・バンド・モード・国内交信' if contest_ja0.applies(rule) else '日時・バンド・モード'
+        warnings.append(f'提出部門の{scope}に属さない{source_count-len(selection.rows)}行を提出用表示から除外しました。元ログは変更していません。')
     if rule.get('id')=='miyazaki' and len(data)>1000000:raise ValueError('宮崎の提出本文は1MB以下です。')
     warnings.extend(getattr(result,'timing_summary',[]))
     filename=own.replace('/','-')+('_'+str(info.get('category','')).replace('/','-') if rule.get('event',{}).get('regional',{}).get('entry_set') else '')+'.'+ext
@@ -200,6 +205,8 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
     return ContestPlan(list(selection.sessions),list(guards),data,filename,encoding,len(selection.rows),warnings)
 
 def jarl(selection,rule,draft,result,info,version,tx_ids=(),own_call=None):
+    import contest_ja0
+    ja0=contest_ja0.applies(rule)
     own=own_call or selection.rows[0][0];values={}
     for name in ('contest','category','name','address','power','signature','date'):values[name]=clean(info.get(name,''),name,True)
     if info.get('oath') is not True:raise ValueError('宣誓文を確認してチェックしてください。')
@@ -288,7 +295,13 @@ def jarl(selection,rule,draft,result,info,version,tx_ids=(),own_call=None):
             if tx not in tx_ids:raise ValueError(f'{i+1}行目の送信波系列を確認してください。対象外・重複行も系列を省略できません。')
             fields.append(tx)
             if fields[3].upper() in ('USB','LSB'):fields[3]='SSB'
-        if rule.get('event',{}).get('regional',{}).get('profile')=='ja0_serial':fields=[fields[0],fields[1],fields[4],fields[5]+fields[6],fields[7]+fields[8],fields[9],fields[2],fields[3],fields[10]]
+        if ja0:
+            # Nagano's recommended order uses four digits for JST, combined
+            # RS(T)+serial and a blank column for a non-scoring multiplier.
+            contest_ja0.validate_numbers(dict(mode=fields[3],rst_sent=fields[5],sent=fields[6],rst_received=fields[7],exchange=fields[8]))
+            fields=[fields[0],dt.strftime('%H%M'),fields[4],fields[5]+fields[6],fields[7]+fields[8],
+                    '' if fields[9]=='-' else fields[9],fields[2],fields[3],fields[10]]
+        elif rule.get('event',{}).get('regional',{}).get('profile')=='ja0_serial':fields=[fields[0],fields[1],fields[4],fields[5]+fields[6],fields[7]+fields[8],fields[9],fields[2],fields[3],fields[10]]
         elif rule.get('id') in ('kcj','kcj-topband','miyazaki','all_hyogo','kcwa_cw','shizuoka','hiroshima_was'):fields=fields[:5]+[fields[5]+fields[6],fields[7]+fields[8]]+fields[9:]
         if nara:
             from contest_regional import base_call

@@ -7,7 +7,7 @@ from storage import (Snapshot,parse,duplicate_key,operation_lock,replace_bytes,
                      StorageError,InvalidLog,TERMINATOR)
 from model import validate_station
 from qsl_marks import TOKEN,METHODS,tokens,change
-from remarks_sections import primary
+from remarks_sections import primary,append_primary
 
 @dataclass
 class ImportPlan:
@@ -50,7 +50,7 @@ def merge_qsl_remarks(existing,incoming):
             continue
         current=tokens(result);received=(mark+'.R').casefold()
         if cf in current or received in current:continue
-        result+=(' ' if result and not result[-1].isspace() else '')+mark
+        result=append_primary(result,mark)
         added.append(mark)
     return result,added
 

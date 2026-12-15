@@ -57,6 +57,23 @@ class UpdatePackageTests(unittest.TestCase):
             z.writestr(manifest_path,json.dumps(manifest).encode())
         return path
 
+    def test_large_member_streams_once_and_corrupt_crc_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = self.make_zip(d, extra={'_internal/qt.dll': b'x' * (3*1024*1024)})
+            progress = []
+            info = inspect_update(path, progress=lambda done,total: progress.append(done))
+            self.assertIn('_internal/qt.dll', info.files)
+            self.assertGreaterEqual(len(progress), len(info.files)+2)
+            # Break just the central directory CRC, leaving the payload
+            # and its SHA-256 intact. SHA-256 alone would still pass.
+            data = bytearray(path.read_bytes())
+            index = data.rindex(b'PSLog/_internal/qt.dll')-46
+            self.assertEqual(data[index:index+4], b'PK\x01\x02')
+            data[index+16] ^= 1
+            path.write_bytes(data)
+            with self.assertRaises(StorageError):
+                inspect_update(path)
+
     def test_decimal_version_order(self):
         self.assertTrue(is_newer('1.041','1.04'))
         self.assertTrue(is_newer('1.042','1.041'))

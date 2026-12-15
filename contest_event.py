@@ -198,6 +198,8 @@ def validate_event(e):
 
 def prepare(rule,entries,context):
     from contest_rules import family,matches
+    import contest_ja0
+    ja0 = contest_ja0.applies(rule)
     e=rule['event'];ctx=context or {};problems=[];rows=[dict(x) for x in entries]
     if e.get('entrant',{}).get('station_types'):
         if ctx.get('station_type') not in e['entrant']['station_types']:problems.append('参加できる自局の局種を申告してください。社団局・特別局などの参加可否は大会規約に従います。')
@@ -254,7 +256,7 @@ def prepare(rule,entries,context):
                 if len(set(rule['points'].values()))!=1:raise ValueError('全許可モードでは通常点を全分類で同じ値にしてください。')
                 v['_uniform_mode_points']=rule['points']['cw']
             if not any(start<=dt<end and (not bands or band in bands) for start,end,bands in windows):
-                if not ctx.get('calendar_advisory'):v['_excluded_reason']='開催時間・ステージ対象外';continue
+                if ja0 or not ctx.get('calendar_advisory'):v['_excluded_reason']='開催時間・ステージ対象外';continue
                 category.setdefault('_calendar_warnings',set()).add('指定した開催日時の外に交信があります。日時を確認してください（採点・出力は継続）。')
             v['_contest_time']=dt;v['_timing_scope']=True
             if category.get('operation_bands') and band not in category['operation_bands']:raise ValueError('参加部門で運用できないバンドです。採点から除くだけではこの部門へ参加できません。')
@@ -278,7 +280,13 @@ def prepare(rule,entries,context):
             actual_band_power=band_power(category,ctx,band)
             if v.get('exchange') in e.get('regional',{}).get('missing_exchange',[]):
                 v['_excluded_reason']='受信番号未取得（照合用に保持）';continue
-            if 'exchange' in e:
+            if ja0:
+                if not contest_ja0.domestic(v['call'],v.get('country')):
+                    v['_excluded_reason']='ALL JA0は国内交信のみ。相手コール・運用国を確認してください。'
+                    continue
+                contest_ja0.validate_numbers(v)
+                contest_ja0.score_row(v,ctx)
+            elif 'exchange' in e:
                 from contest_jarl import prepare_exchange
                 prepare_exchange(e['exchange'],v,actual_band_power)
                 if category.get('sent_codes') and v['_sent_region'] not in category['sent_codes']:raise ValueError('送信番号の運用地と参加部門の地域区分が一致しません。')
@@ -290,7 +298,7 @@ def prepare(rule,entries,context):
                     if ctx.get('qualification_basis')=='yl' and v.get('operator_yl') is not True:raise ValueError('YL参加資格とY送信行の実運用者情報が一致しません。')
                     if ctx.get('qualification_basis')=='young' and v.get('operator_birthdate')!=ctx.get('birthdate'):raise ValueError('若年参加資格とY送信行の生年月日が一致しません。')
             from contest_regional_extended import prepare_row as extended_row
-            extended_row(e,category,v,ctx)
+            if not ja0:extended_row(e,category,v,ctx)
             from contest_remaining9 import prepare_row as next_row
             next_row(e,category,v,ctx)
             from contest_international import prepare_row as international_row

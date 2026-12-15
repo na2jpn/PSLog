@@ -63,8 +63,8 @@ class SafeDialog(QDialog):
                 screen.availableGeometryChanged.connect(self.schedule_fit)
             if self.windowHandle():self.windowHandle().screenChanged.connect(self.schedule_fit)
         super().showEvent(event)
-        QTimer.singleShot(0,self.fit_screen)
+        QTimer.singleShot(0,self,self.fit_screen)
     def schedule_fit(self,*args):
-        if self.isVisible():QTimer.singleShot(0,self.fit_screen)
+        if self.isVisible():QTimer.singleShot(0,self,self.fit_screen)
     def fit_screen(self):
         if self.isVisible():fit_widget(self,default=self._preferred,minimum=(min(400,self._preferred[0]),min(280,self._preferred[1])))

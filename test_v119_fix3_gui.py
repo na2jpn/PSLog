@@ -57,7 +57,7 @@ class Fix3GuiTests(unittest.TestCase):
   from main import Window
   save_settings(self.repo.root,{'own':'JH1HST'});w=Window(self.repo.root)
   titles=[a.text() for a in w.menuBar().actions()];self.assertIn('ログ',titles);self.assertNotIn('編集',titles);self.assertEqual(titles.index('ツール')+1,titles.index('バックアップ'))
-  tools=next(m for m in w.menu_refs if m.title()=='ツール');self.assertEqual([a.text() for a in tools.actions()],['QSL受領一括処理','No QSLリスト','総務省DB参照','ターゲットアラート','バンドサイト'])
+  tools=next(m for m in w.menu_refs if m.title()=='ツール');self.assertEqual([a.text() for a in tools.actions()],['QSL受領一括処理','No QSLリスト','eQSL.cc受領確認','総務省DB参照','ターゲットアラート','バンドサイト'])
   log=next(m for m in w.menu_refs if m.title()=='ログ');self.assertNotIn('QSL受領一括処理',[a.text() for a in log.actions()]);self.assertTrue(any(a.menu() and a.text()=='ログ一括処理' for a in log.actions()))
   with patch('no_qsl_ui.NoQSLDialog') as dialog:next(a for a in tools.actions() if a.text()=='No QSLリスト').trigger();dialog.return_value.exec.assert_called_once()
   with patch('internet_tools_ui.MicLookupDialog') as dialog:next(a for a in tools.actions() if a.text()=='総務省DB参照').trigger();dialog.return_value.exec.assert_called_once()

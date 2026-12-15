@@ -21,7 +21,7 @@ class Patch09GuiTests(unittest.TestCase):
             search=SearchDialog(repo,'JH1HST');search.run_search();search.table.selectRow(0)
             d=EditDialog(search.selected())
             self.assertIs(d.inputs['sent'].parent(),d.inputs['received'].parent())
-            self.assertEqual(list(d.qsl_buttons),['LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','CARD.R','Other.R'])
+            self.assertEqual(list(d.qsl_buttons),['LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','QSLWorld.R','CARD.R','Other.R'])
             d.qsl_buttons['hQSL.R'].click();self.assertEqual(d.inputs['remarks'].text(),'33 BURO hQSL.R')
             d.qsl_buttons['BURO.R'].click();self.assertEqual(d.inputs['remarks'].text(),'33 BURO.R hQSL.R')
             d.qsl_buttons['BURO.R'].click();self.assertEqual(d.inputs['remarks'].text(),'33 BURO.R hQSL.R')

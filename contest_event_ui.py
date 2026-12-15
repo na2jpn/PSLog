@@ -108,9 +108,17 @@ class EventDialog(SafeDialog):
         self.calendar.setPlainText('\n'.join(w['start']+' / '+w['end'] for w in context.get('calendar_windows',event['windows'])))
         form.addRow('対象日時（'+event['timezone']+'・終了時刻を含まない）',self.calendar)
         notice=QLabel('初期値は規約の日時です。年度を含め変更できます。枠外の交信は警告のみで採点・出力を継続します。QSO原本の日時は変更しません。');notice.setWordWrap(True);form.addRow(notice)
+        self.ja0_inside=None
+        if 'ja0_license_pref' in event.get('regional',{}).get('declarations',{}):
+            notice.setText('指定時間外の交信は採点・提出から除きます。送信番号はRMKS2の実際の3桁連番を使い、振り直しません。')
+            self.ja0_inside=WrappedCheckBox('自局は0エリアで運用（0エリアのコールまたは /0 は自動で管内扱い）')
+            self.ja0_inside.setChecked(context.get('ja0_operating_inside',False))
+            form.addRow(self.ja0_inside)
         self.declarations={}
         for ident,label in event.get('regional',{}).get('declarations',{}).items():
             w=QLineEdit(context.get('declarations',{}).get(ident,''))
+            if ident=='ja0_license_pref':
+                w.setPlaceholderText('0エリアコールで住所が管外の場合のみ。例：長野県')
             kcwa_region=event.get('regional',{}).get('profile')=='kcwa' and ident=='own_region'
             if kcwa_region:
                 label='自局の地域略称'
@@ -181,8 +189,9 @@ class EventDialog(SafeDialog):
     def refresh(self):
         self._sync_category_display();c=self.selected();timing=c.get('timing',{}) if c else {}
         self.qualification.set_category(c)
+        if self.ja0_inside is not None:self.ja0_inside.setEnabled(bool(c))
         self.participation.set_category(c)
-        for ident,w in self.declarations.items():w.setEnabled(bool(c and (ident in c.get('regional',{}).get('required_declarations',[]) or ident in ('abuta_locality','postal_confirmation','entry_band_sets','entry_basis','area_basis','kj_history','actual_location','youth_denominator') or ident=='junior_birthdate' and c.get('regional',{}).get('junior_since'))))
+        for ident,w in self.declarations.items():w.setEnabled(bool(c and (ident in c.get('regional',{}).get('required_declarations',[]) or ident in ('ja0_license_pref','abuta_locality','postal_confirmation','entry_band_sets','entry_basis','area_basis','kj_history','actual_location','youth_denominator') or ident=='junior_birthdate' and c.get('regional',{}).get('junior_since'))))
         self.fallback.setVisible(bool(c and c.get('fallback_category')))
         extras=([HISTORY_FLAG] if timing else [])
         mode_confirmations=self.event_spec.get('mode_confirmations',{})
@@ -221,7 +230,9 @@ class EventDialog(SafeDialog):
             c=self.selected()
             from contest_calendar import parse
             self.context['calendar_windows']=parse(self.calendar.toPlainText(),self.event_spec)
-            self.context['calendar_advisory']=True
+            self.context['calendar_advisory']=self.ja0_inside is None
+            if self.ja0_inside is not None:
+                self.context['ja0_operating_inside']=self.ja0_inside.isChecked()
             if c is None and self.purpose.currentData()!='checklog':raise ValueError('参加部門を選択してください。')
             blocks=parse_blocks(self.blocks.toPlainText()) if c and c.get('timing',{}).get('operating') else self.context.get('operating_blocks',[])
             self.context.update(submission_mode=self.purpose.currentData(),fd_class=self.fd_class.currentData(),fd_confirmed=self.fd_confirm.isChecked(),category=c['id'] if c else '',power=self.power.value(),flags={text:w.isChecked() for text,w in self.flags.items()},operating_blocks=blocks)

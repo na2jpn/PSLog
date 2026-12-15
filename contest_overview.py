@@ -193,6 +193,8 @@ def _timing(event):
 
 
 def _exchange(event, instructions):
+    if event.get('regional',{}).get('profile')=='ja0_serial':
+        return 'RS(T) + 001からの3桁連番（例：599 009）'
     spec=event.get('exchange') or {};kind=spec.get('kind')
     mapping={
         'jarl_region_power':'RS(T) + 都府県支庁ナンバー + 空中線電力記号',

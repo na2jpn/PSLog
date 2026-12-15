@@ -27,6 +27,7 @@ MODE_RMKS_TO_BOTH='rmks_to_both'
 MODE_RMKS_TO_PREF='rmks_to_pref'
 MODE_QTH_TO_CODE='qth_to_code'
 MODE_MISMATCH='mismatch'
+MODE_MIC='mic'
 MODES=(MODE_CODE_TO_QTH,MODE_RMKS_TO_BOTH,MODE_RMKS_TO_PREF,MODE_QTH_TO_CODE,MODE_MISMATCH)
 DEFAULT_RECENT_LIMIT=2000
 
@@ -36,6 +37,7 @@ MODE_LABELS={
     MODE_RMKS_TO_PREF:'[C] HIS QTHがJapanまたは空欄の場合、RMKSを参考に都道府県までを上書き',
     MODE_QTH_TO_CODE:'[D] JCC/JCGが空欄のものに、記録済みHIS QTHを参考にJCC/JCGを上書き',
     MODE_MISMATCH:'[E] JCC/JCGとHIS QTHの不一致を修正',
+    MODE_MIC:'[F] 総務省DBからHIS QTHと空欄のJCC/JCGを補完（要インターネット）',
 }
 
 
@@ -259,13 +261,12 @@ def _consistent(qth_row,code_row):
     return bool(qcode and qcode==ccode and (qsrc==ccode or csrc==qcode))
 
 
-def collect(repo,paths,own,mode,start='',end='',force=False):
-    if mode not in MODES:raise ValueError('JCC/JCG一括処理の方法を選択してください。')
+def source_rows_for_period(repo,paths,own,start='',end='',*,recent_only=True):
     start_text=str(start).strip();end_text=str(end).strip()
     lo=boundary_datetime(start_text,False,14) if start_text else None
     hi=boundary_datetime(end_text,True,14) if end_text else None
     if lo and hi and lo>hi:raise ValueError('開始日時は終了日時以前にしてください。')
-    data=load_locations(repo.root);country_db=load_countries(repo.root);wanted=str(own or '').strip().upper()
+    wanted=str(own or '').strip().upper()
 
     # First collect only lightweight QSO references.  When no date range is
     # supplied, reduce the working set to the latest 2,000 QSOs *before* the
@@ -284,9 +285,16 @@ def collect(repo,paths,own,mode,start='',end='',force=False):
             st=_stamp(q)
             if lo and st<lo or hi and st>hi:continue
             source_rows.append((st,str(path),line,session,path,identity[1],q))
-    if not lo and not hi and len(source_rows)>DEFAULT_RECENT_LIMIT:
+    if recent_only and not lo and not hi and len(source_rows)>DEFAULT_RECENT_LIMIT:
         source_rows=sorted(source_rows,key=lambda x:(x[0],x[1],x[2]),reverse=True)[:DEFAULT_RECENT_LIMIT]
     source_rows.sort(key=lambda x:(x[0],x[1],x[2]))
+    return source_rows
+
+
+def collect(repo,paths,own,mode,start='',end='',force=False):
+    if mode not in MODES:raise ValueError('JCC/JCG一括処理の方法を選択してください。')
+    source_rows=source_rows_for_period(repo,paths,own,start,end)
+    data=load_locations(repo.root);country_db=load_countries(repo.root)
 
     out=[];code_cache={};qth_cache={}
     def code_row(value):

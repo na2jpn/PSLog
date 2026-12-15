@@ -1,4 +1,4 @@
-"""PSLog 1.26 application entry point and main/session UI."""
+"""PSLog 1.27 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess
@@ -1675,7 +1675,7 @@ class Window(QMainWindow):
           ('ログ',['ログ検索・編集','ログ一括処理','ログファイル統合']),
           ('入出力',['インポート','エクスポート','特殊なエクスポート']),
           ('提出ログファイル作成',['コンテスト','アワード','QSOパーティ']),
-          ('ツール',['QSL受領一括処理','No QSLリスト','総務省DB参照','ターゲットアラート','バンドサイト']),
+          ('ツール',['QSL受領一括処理','No QSLリスト','eQSL.cc受領確認','総務省DB参照','ターゲットアラート','バンドサイト']),
           ('バックアップ',['今すぐバックアップ','全体バックアップから復元','ログバックアップから復元','バックアップ保存先を開く']),
           ('設定',['設定','無線機設定','ブラックリスト管理']),('フリラ',['フリラタブを呼び出す…','フリラログ検索・編集']),('ヘルプ',['使い方','PSLogフォーマットについて','起動コマンドフラグについて','PSLogをバージョンアップ','PSLogの更新履歴','PSLogについて'])]
         for name,items in groups:
@@ -1714,6 +1714,7 @@ class Window(QMainWindow):
                 elif item=='フリラタブを呼び出す…':action.triggered.connect(self.recall_free_workspace)
                 elif item=='フリラログ検索・編集':action.triggered.connect(self.open_free_search)
                 elif item=='QSL受領一括処理':action.triggered.connect(self.open_qsl)
+                elif item=='eQSL.cc受領確認':action.triggered.connect(self.open_eqsl)
                 elif item=='No QSLリスト':action.triggered.connect(self.open_no_qsl)
                 elif item=='総務省DB参照':action.triggered.connect(self.open_mic_lookup)
                 elif item=='ターゲットアラート':action.triggered.connect(self.open_cluster_monitor)
@@ -1843,12 +1844,11 @@ class Window(QMainWindow):
         source,_=QFileDialog.getOpenFileName(self,'新しいPSLog Windows版ZIPを選択','','PSLog Windows版 (*.zip)')
         if not source:return
         try:
-            from update_package import (
-                inspect_update,classify_update,UPDATE_UPGRADE,UPDATE_REINSTALL,
-                UPDATE_SAME,UPDATE_DOWNGRADE,
-            )
-            info=inspect_update(source)
-            update_mode=classify_update(info,VERSION,self.data_root)
+            from update_package import UPDATE_REINSTALL,UPDATE_SAME,UPDATE_DOWNGRADE
+            from update_check_ui import UpdateCheckDialog
+            result=UpdateCheckDialog(source,VERSION,self.data_root,self).check()
+            if not result:return
+            info,update_mode=result
         except (StorageError,OSError,ValueError) as e:
             QMessageBox.warning(self,'PSLogのバージョンアップ',str(e));return
         if update_mode==UPDATE_DOWNGRADE:
@@ -2018,6 +2018,25 @@ class Window(QMainWindow):
         dialog=JccJcgBatchDialog(self.repo,self.station[0] if self.station else '',self)
         dialog.exec()
         if dialog.saved:self.reload_logs()
+
+    def open_eqsl(self):
+        from eqsl_ui import EQSLDialog
+        existing=getattr(self,'_eqsl_dialog',None)
+        if existing is not None:
+            existing.raise_()
+            existing.activateWindow()
+            return
+        dialog=EQSLDialog(self.repo,self.station[0] if self.station else self._active_own_text(),self)
+        self._eqsl_dialog=dialog
+        dialog.logs_changed.connect(self.reload_logs)
+        dialog.finished.connect(self._eqsl_closed)
+        # Keep the main Qt event loop running, including during browser shutdown.
+        dialog.open()
+
+    def _eqsl_closed(self, _result):
+        dialog=self._eqsl_dialog
+        self._eqsl_dialog=None
+        dialog.deleteLater()
 
     def open_no_qsl(self):
         from no_qsl_ui import NoQSLDialog
@@ -2196,6 +2215,12 @@ class Window(QMainWindow):
                 dialog.close()
 
     def closeEvent(self,event):
+        if getattr(self,"_eqsl_dialog",None) is not None:
+            # A running transfer must finish before the repository and its owner close.
+            self._eqsl_dialog.close()
+            if self._eqsl_dialog is not None:
+                event.ignore()
+                return
         # A full restore has already written the selected config/logbook state.
         # Do not let the still-running pre-restore UI write its old settings back.
         if getattr(self,'_full_restore_exit',False) or getattr(self,'_update_exit',False):
@@ -2461,6 +2486,7 @@ def _wait_for_update_if_needed(app,data_root,launch_token=''):
     return False,''
 
 def launch():
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)  # lazy QtWebEngine for eQSL InBox
     app=QApplication(sys.argv);app.setStyle('Fusion');app.setFont(QFont('Yu Gothic UI',10))
     icon_path=app_resource('assets/pslog_icon.png')
     if icon_path.is_file():app.setWindowIcon(QIcon(str(icon_path)))

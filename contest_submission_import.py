@@ -109,6 +109,14 @@ def _parse_log_row(line, rule, context):
     profile = rule.get('event', {}).get('regional', {}).get('profile')
     parts = line.split('\t') if rid == 'qso_party' else line.split()
     if profile == 'ja0_serial':
+        from contest_ja0 import applies
+        if applies(rule) and len(parts) in (8,9):
+            time = re.sub(r'^([0-9]{2})([0-9]{2})$',r'\1:\2',parts[1])
+            if not all(re.fullmatch('[0-9]{5,6}',n) for n in parts[3:5]):
+                raise ValueError('送受信ナンバーの形式を確認してください: '+line)
+            return ImportedQSO(parts[0],time,parts[-3],parts[-2],parts[2],checklog=checklog,
+                               rst_sent=parts[3][:-3],sent=parts[3][-3:],
+                               rst_received=parts[4][:-3],received=parts[4][-3:])
         if len(parts) < 9:
             raise ValueError('提出ログの交信行を解釈できません: ' + line)
         row = ImportedQSO(parts[0], parts[1], parts[6], parts[7], parts[2], checklog=checklog,
@@ -220,7 +228,7 @@ def _split_combined(value, rst):
 def _candidate_score(imported, qso, event):
     band, mode = normalized_values(event, qso.band, qso.mode)
     score = 0
-    if str(imported.band).strip().upper() == str(band).strip().upper():
+    if normalized_values(event,imported.band,imported.mode)[0] == band:
         score += 2
     if _mode_equivalent(imported.mode, mode):
         score += 2
@@ -283,7 +291,7 @@ def match_to_pslog(repo, imported, rule, context=None):
         if item.checklog: d['checklog'] = True
         if item.tx: d['tx'] = item.tx
         spec = event.get('exchange', {})
-        if spec.get('kind') in ('numbered_region', 'literal_region') and d.get('received') in set(spec.get('codes', [])):
+        if event.get('regional',{}).get('profile')!='ja0_serial' and spec.get('kind') in ('numbered_region', 'literal_region') and d.get('received') in set(spec.get('codes', [])):
             d['area'] = spec.get('region_map', {}).get(d['received'], d['received'])
         base_band, _ = normalized_values(event, q.band, q.mode)
         choices = event.get('band_choices', {}).get(base_band)

@@ -130,6 +130,11 @@ def _migrate_legacy_rule(name,local,bundled):
     try:
         old=loads(local.decode('utf-8-sig'));new=loads(bundled.decode('utf-8-sig'))
         if (old.get('id'),old.get('year'))!=(new.get('id'),new.get('year')):return None
+        # Pre-tracking installs: only replace the exact published JA0 r1.
+        if name=='all_ja0_160m_2026.txt' and (new['id'],new['year'])==('all_ja0_160m',2026):
+            import hashlib
+            if hashlib.sha256(dumps(old).encode()).hexdigest()=='97cbb0689c3e2e72e79f59ea9b04d63cd3b6a9f642e6b02805e2180433a735ca':
+                return bundled
         old_fields=old.get('event',{}).get('submission',{}).get('required_fields',[])
         new_fields=new.get('event',{}).get('submission',{}).get('required_fields',[])
         if 'opplace' not in old_fields or 'opplace' in new_fields:return None

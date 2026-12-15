@@ -14,7 +14,7 @@ from html import escape
 import json
 from qsl_batch import (METHODS,prepare,decisions,commit,BatchFailure,report_paths,
                        call_difference,set_selected,selected_hits)
-from qsl_marks import change,buro_judgement,receipt_state
+from qsl_marks import buro_judgement
 
 RED=QBrush(QColor(190,0,0))
 MUTED=QBrush(QColor(100,100,100))
@@ -138,11 +138,10 @@ class QSLDetailDialog(SafeDialog):
         self.reject()
 
     def _candidate_state(self,entry,hit,manual=False):
-        current=receipt_state(hit.qso.remarks,self.plan.method);after,_,_=change(hit.qso.remarks,self.plan.method)
-        received=current['received'] and not current['sent'] and after==hit.qso.remarks
         from qsl_batch import _decision_for_hit
         preview=_decision_for_hit(self.plan,entry,hit,{})
-        if received and preview['state']!='更新予定':return '既受領スキップ',preview['reason'],after,False
+        after=preview['after']
+        if preview['state']=='既受領スキップ':return '既受領スキップ',preview['reason'],after,False
         if manual:return '手動候補',f'{entry.reason} / 手動割当候補: {call_difference(entry.call,hit.qso.call)}',after,True
         if len(entry.candidates)>1:return '複数候補',entry.reason,after,True
         return '更新予定',preview['reason'],after,True

@@ -28,7 +28,7 @@ class Patch041074CoreTests(unittest.TestCase):
         return p
 
     def test_version_and_reserved_free_radio_directory(self):
-        self.assertEqual(VERSION,'1.26')
+        self.assertEqual(VERSION,'1.27')
         self.assertTrue((self.root/'logbook').is_dir())
         self.assertTrue((self.root/'logbook_flr').is_dir())
         self.assertEqual(self.repo.free_book,self.root/'logbook_flr')
@@ -96,7 +96,7 @@ class Patch041074GuiTests(unittest.TestCase):
 
     def test_edit_and_quick_qsl_button_order(self):
         from search_ui import EditDialog,QSLQuickDialog
-        expected=['LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','CARD.R','Other.R']
+        expected=['LoTW.R','hQSL.R','eQSL.R','BURO.R','QRZ.R','QSLWorld.R','CARD.R','Other.R']
         edit=EditDialog(self.hit);self.assertEqual(list(edit.qsl_buttons),expected);edit.close()
         quick=QSLQuickDialog(self.repo,self.hit);self.assertEqual(list(quick.qsl_buttons),expected)
         quick.qsl_buttons['QRZ.R'].click()

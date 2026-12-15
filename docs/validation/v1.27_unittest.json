@@ -1,0 +1,144 @@
+{
+  "version": "1.27",
+  "date": "2026-12-15",
+  "base_commit": "a383ac171c5f9309b371aa238d6544573d768bbb",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "pyside": "6.8.3",
+  "qt_platform": "offscreen",
+  "command": "python -m unittest -q <modules> (191 modules in 21 independent processes)",
+  "full_suite": {
+    "tests": 1292,
+    "seconds": 191.76,
+    "result": "OK",
+    "exit_code": 0
+  },
+  "targeted_new_tests": 95,
+  "python_syntax_files": 414,
+  "official_references": [
+    {
+      "url": "https://www.eqsl.cc/qslcard/Programming.cfm",
+      "purpose": "公式ロガー向けAPI入口"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/DownloadInBox.txt",
+      "revision": "2025-10-12",
+      "purpose": "InBox/Archive受信ADIFの取得、日時・QTH・送受信項目の方向"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/VerifyQSO.txt",
+      "purpose": "比較検討。日時を含む受領照合にはDownloadInBoxを採用"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/FAQ-Old.cfm",
+      "purpose": "DisplayでArchiveへ移動。PSLogではArchive取得結果と照合。"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/ImportADIF.txt",
+      "revision": "2026-03-01",
+      "purpose": "選択した交信の返信、登録結果の判定"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/DownloadADIF.txt",
+      "purpose": "OutBox照合"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/GeteQSL.txt",
+      "purpose": "個別カードの画像取得・アクセス頻度制限"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/InBoxSelector.cfm",
+      "purpose": "ユーザーがログインして使用するInBox一覧入口"
+    },
+    {
+      "url": "https://www.eqsl.cc/qslcard/Login.cfm",
+      "purpose": "公式ログインフォーム"
+    }
+  ],
+  "qslworld_registry_buttons_batch_and_roundtrip": true,
+  "online_transport_response_fixtures_tested": true,
+  "live_eqsl_account_tested": false,
+  "windows_executable_build_performed": false,
+  "reference_and_license_bytes_unchanged": true,
+  "windows_ps1_unchanged": true,
+  "screens_reviewed": [
+    "v1.27_eqsl_receive.png",
+    "v1.27_qsl_buttons.png",
+    "v1.27_jcc_preview.png",
+    "v1.27_jcc_mic.png",
+    "v1.27_eqsl_result.png",
+    "v1.27_eqsl_archive.png"
+  ],
+  "eqsl_inbox_only_retry_legacy_adif_fixtures": true,
+  "jcc_preview_and_offline_mic": true,
+  "r3_single_process_check": {
+    "tests": 1228,
+    "unittest": "OK",
+    "exit_code": 139,
+    "phase": "Qt teardown after summary"
+  },
+  "eqsl_matching_and_guarded_apply": true,
+  "eqsl_selected_reply_and_no_log_reports": true,
+  "eqsl_archive_verification_fixtures": true,
+  "eqsl_card_outbox_and_transport_fixtures": true,
+  "eqsl_archive_form_offline_smoke": {
+    "command": "python -m devtools.eqsl_archive_smoke",
+    "result": "OK",
+    "cases": [
+      "selected only",
+      "duplicate",
+      "wrong station",
+      "other checked",
+      "reject instead of archive",
+      "login POST and Japanese new-card link: 4 of 60",
+      "no automatic second attempt",
+      "cookie check before ready",
+      "checkbox click handlers and no navigation",
+      "loading without completion",
+      "close60: incomplete archive result and tool closed successively, main clock and keyboard input",
+      "duplicate_all: both identical checkboxes and no unrelated card"
+    ]
+  },
+  "archive_countdown_and_manual_recheck": true,
+  "r11_first_run_group_7": {
+    "tests": 57,
+    "unittest": "OK",
+    "exit_code": 139,
+    "phase": "Qt teardown after summary; split test_log_merge_gui and remaining modules, both exit 0"
+  },
+  "eqsl_close_during_fetch_and_reopen": true,
+  "archive_receipt_checks_after_apply_and_reply": true,
+  "r13": {
+    "windows_credentials": "mocked on Linux; no live store or eQSL access",
+    "update_preflight_seconds_median_of_3": {
+      "windows_126": {
+        "before": 1.204,
+        "after": 0.671
+      },
+      "windows_126_plus_webengine_core_dll_only": {
+        "before": 2.872,
+        "after": 1.431
+      }
+    },
+    "test_log_merge_gui": "2 tests passed, initial Qt teardown exit 134, rerun OK with DeferredDelete + app.shutdown()"
+  },
+  "r14": {
+    "canonical_release_source": true,
+    "date": "2026-12-15",
+    "rule": "all_ja0_160m_2026",
+    "revision": 2,
+    "categories": [
+      "C18",
+      "F18"
+    ],
+    "tests": "test_v127_ja0",
+    "jarl_roundtrip": "CP932 R1.0; C18=18, F18=20. Source bytes unchanged.",
+    "official_submission_sent": false,
+    "swl_s18": false,
+    "source_urls": [
+      "https://jarl-nn.asama-net.com/index.php?html_id=00000528",
+      "https://jarl-nn.asama-net.com/index.php?html_id=00000023"
+    ],
+    "test_log_merge_gui": "explicit shutdown after DeferredDelete"
+  }
+}
