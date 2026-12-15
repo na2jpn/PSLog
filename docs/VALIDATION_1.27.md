@@ -54,3 +54,12 @@ r14（Ver1.27公開用正本）：JARL長野県支部の2026年ALL JA0 1.8MHz規
 - 管内例：自局JA0ABC/1・JH1HST/0・7J0AABおよび明示した0エリア運用で、JA0BJ、JA5FNX/0、JA5AA、JH2COZ＝8点×3マルチ＝24点。
 - 同じ混在試料からC18は9点×2＝18、F18は10点×2＝20。送信RMKS2と受信RMKS、3桁連番とRS(T)の桁数、電話の59003、電信の599009、空欄マルチ、同一局のモード違いも確認。
 - 1.27各履歴の内容と日付を統一し、1.26以前の記載を保持。未編集の旧公式定義のみ更新し、個別変更を保持。規約表示の参照データも同期。
+
+## r15：Windows版の軽量化（2026-12-15）
+
+- 1.27 r14から標準のWindowsビルドをWebView2に変更。起動・受領取得・返信・照合はブラウザー不要。「選択をArchiveへ」でのみWebView2を起動。自局とQTHごとに分離したInPrivate画面で選択を確認する。
+- ビルド方法は従来の windows.ps1。WebView2Loader.dll のSHA-256、Qt WebEngine混入の有無、生成EXEでのWebView2起動・オフラインHTML読込・JavaScriptの応答を署名前に検査。検査は実アカウントや通信を使用しない。従来構成の比較用には -WithQtWebEngine を指定可能。
+- Microsoft.Web.WebView2 1.0.2903.40: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40 。公式NuGetの build/native/x64/WebView2Loader.dll、LICENSE.txt、NOTICE.txt を vendor/webview2 にそのまま収録。nupkg SHA-256: ef128016dd1e51c59178c827ed5b8aa3322c57afa8675d930f8109505542ad74
+- Linux上で関連121件に合格（新規6件はCOMコールバック、遅延応答・終了、ローダー、外部遷移、ランタイム無し、模擬ログイン・選択移動）。従来のQt模擬ブラウザー12シナリオ合格。PyInstaller収集確認でQt WebEngineを除外し、接続用DLLと通知文書を確認。
+- Windows版配布ZIPのサイズのみの試算：1.27 r14の配布構成でPySide6を1.26と共通のファイルに限定し、WebView2ローダーと通知文書を加え、メタデータを再生成。65,893,769バイト（約62.8 MiB）。試算用一時ZIPは破棄。実際のWindows版の容量は再ビルド後に測定。
+- Windowsでの確認：署名前検査成功後、受領確認で自動ログイン、公式のお知らせ、選択した交信のみの移動、Archive照合、画面を閉じてメインへ復帰を確認する。

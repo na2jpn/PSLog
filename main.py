@@ -2530,6 +2530,9 @@ def _restart_command():
     return [sys.executable,str(Path(__file__).resolve())]
 
 if __name__=='__main__':
+    if '--webview2-self-check' in sys.argv:
+        from webview2_host import self_check
+        sys.exit(self_check())
     if '--update-self-check' in sys.argv:
         sys.exit(update_self_check())
     code=launch()

@@ -6,15 +6,8 @@
   "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
   "pyside": "6.8.3",
   "qt_platform": "offscreen",
-  "command": "python -m unittest -q <modules> (191 modules in 21 independent processes)",
-  "full_suite": {
-    "tests": 1292,
-    "seconds": 191.76,
-    "result": "OK",
-    "exit_code": 0
-  },
-  "targeted_new_tests": 95,
-  "python_syntax_files": 414,
+  "targeted_new_tests": 6,
+  "python_syntax_files": 418,
   "official_references": [
     {
       "url": "https://www.eqsl.cc/qslcard/Programming.cfm",
@@ -140,5 +133,21 @@
       "https://jarl-nn.asama-net.com/index.php?html_id=00000023"
     ],
     "test_log_merge_gui": "explicit shutdown after DeferredDelete"
+  },
+  "r14_baseline_full_suite": {
+    "tests": 1292,
+    "seconds": 191.76,
+    "result": "OK",
+    "exit_code": 0
+  },
+  "r14_baseline_command": "python -m unittest -q <modules> (191 modules in 21 independent processes)",
+  "command": "python -m unittest test_v127_webview2 test_v127 test_v127_eqsl_reply test_v127_archive test_v127_jcc test_v127_ja0 test_windows_package test_update_package",
+  "r15": {
+    "related_tests": 121,
+    "result": "OK",
+    "qt_browser_fixtures": 12,
+    "compact_pyinstaller_collection": "Linux x64, Qt WebEngine absent, WebView2Loader and license included",
+    "windows_executable_build_performed": false,
+    "live_archive": false
   }
 }

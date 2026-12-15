@@ -1,10 +1,10 @@
 """First-party eQSL sign-in and selected Archive moves."""
 import json
+import sys
+from pathlib import Path
 from time import monotonic
 from PySide6.QtCore import Qt, QTimer, QUrl, QElapsedTimer
-from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineHttpRequest
-from PySide6.QtWebEngineWidgets import QWebEngineView
-from PySide6.QtWidgets import QApplication, QLabel, QHBoxLayout, QVBoxLayout, QPlainTextEdit
+from PySide6.QtWidgets import QLabel, QHBoxLayout, QVBoxLayout, QPlainTextEdit
 
 from eqsl_archive import allowed, form_script, LOGIN, SELECTOR
 from eqsl_actions import archive_label
@@ -13,39 +13,13 @@ from search_ui import button
 from storage import StorageError
 from window_geometry import SafeDialog
 
-
-class ArchiveProfile(QWebEngineProfile):
-    """Keep the private profile alive until all of its pages have gone."""
-    def __init__(self, owner):
-        super().__init__(QApplication.instance())
-        self.pages = 0
-        self.closing = False
-        owner.finished.connect(self.retire)
-        owner.destroyed.connect(self.retire)
-
-    def new_page(self, view):
-        page = OfficialPage(self, view)
-        self.pages += 1
-        page.destroyed.connect(self.page_gone)
-        return page
-
-    def page_gone(self):
-        self.pages -= 1
-        if self.closing and not self.pages:
-            self.deleteLater()
-
-    def retire(self):
-        self.closing = True
-        if not self.pages:
-            self.deleteLater()
-
-
-class OfficialPage(QWebEnginePage):
-    def acceptNavigationRequest(self, url, kind, main):
-        return not main or allowed(url.toString())
-
-    def javaScriptConsoleMessage(self, *args):
-        pass  # Do not include site messages or URLs in application logs.
+USE_EDGE = sys.platform == 'win32' and (
+    not getattr(sys, 'frozen', False) or
+    (Path(__file__).resolve().parent / 'vendor/webview2').is_dir())
+if USE_EDGE:
+    from webview2_host import EdgeView, INSTALL_URL
+else:
+    from eqsl_qt import ArchiveProfile, OfficialPage, QWebEngineView, QWebEngineHttpRequest
 
 
 class MoveDialog(SafeDialog):
@@ -75,7 +49,13 @@ class MoveDialog(SafeDialog):
         targets.setMaximumHeight(92)
         targets.setPlainText('\n'.join(map(archive_label,selection.entries)))
         layout.addWidget(targets)
-        self.view = QWebEngineView(self)
+        self.view = EdgeView(self) if USE_EDGE else QWebEngineView(self)
+        if USE_EDGE:
+            self.view.failed.connect(self.web_error)
+            self.install = QLabel('<a href="'+INSTALL_URL+'">Microsoft公式サイトでWebView2 Runtimeを入手</a>')
+            self.install.setOpenExternalLinks(True)
+            self.install.hide()
+            layout.addWidget(self.install)
         layout.addWidget(self.view,1)
         actions = QHBoxLayout()
         self.hint = QLabel()
@@ -90,15 +70,19 @@ class MoveDialog(SafeDialog):
         self.stop = button('中止',self.reject)
         actions.addWidget(self.stop)
         layout.addLayout(actions)
-        # One private profile per station/QTH, reused only within the receipt window.
-        if not hasattr(parent,'archive_profiles'):
-            parent.archive_profiles = {}
-            parent.finished.connect(parent.archive_profiles.clear)
-        fresh = self.account not in parent.archive_profiles
-        if fresh:
-            parent.archive_profiles[self.account] = ArchiveProfile(parent)
-        self.page = parent.archive_profiles[self.account].new_page(self.view)
-        self.view.setPage(self.page)
+        if USE_EDGE:
+            self.page = self.view
+            fresh = True
+        else:
+            # One private profile per station/QTH, reused only within the receipt window.
+            if not hasattr(parent,'archive_profiles'):
+                parent.archive_profiles = {}
+                parent.finished.connect(parent.archive_profiles.clear)
+            fresh = self.account not in parent.archive_profiles
+            if fresh:
+                parent.archive_profiles[self.account] = ArchiveProfile(parent)
+            self.page = parent.archive_profiles[self.account].new_page(self.view)
+            self.view.setPage(self.page)
         self.watch = QTimer(self)
         self.watch.setSingleShot(True)
         self.watch.timeout.connect(self.expired)
@@ -111,6 +95,18 @@ class MoveDialog(SafeDialog):
         self.view.loadFinished.connect(self.loaded)
         self.login_visit = fresh
         self.view.load(QUrl(LOGIN if fresh else SELECTOR))
+
+    def web_error(self, reason):
+        if self.stage == 'done':
+            return
+        if self.stage != 'login':
+            self.end('WebView2：'+reason)
+            return
+        self.start.setEnabled(False)
+        self.hint.clear()
+        self.note.setStyleSheet('color:#9d241a;')
+        self.note.setText('WebView2：'+reason+' Microsoft Edge WebView2 Runtimeを確認し、画面を開き直してください。')
+        self.install.show()
 
     def location_changed(self,url):
         if self.stage=='login' and url.path().lower().endswith('/cookietest.cfm'):
@@ -158,6 +154,8 @@ class MoveDialog(SafeDialog):
         self.hint.clear()
         self.note.setStyleSheet('')
         self.stop.setFocus()
+        if USE_EDGE:
+            self.view.lock_input()
         self.view.setFocusPolicy(Qt.NoFocus)
         self.view.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.note.setText('InBoxから選択した交信を探しています…')
@@ -204,8 +202,12 @@ class MoveDialog(SafeDialog):
         url = self.view.url().toString()
         if not allowed(url):
             return
-        data = json.loads(raw)
-        state = data['state']
+        try:
+            data = json.loads(raw)
+            state = data['state']
+        except (ValueError, KeyError, TypeError):
+            self.note.setText('公式画面のログイン状態を確認できません。')
+            return
         if state=='waiting':
             self.location_changed(self.view.url())
             return
@@ -227,6 +229,9 @@ class MoveDialog(SafeDialog):
             if body is not None:
                 self.login_attempted = True
                 self.note.setText(self.name+' でeQSL.ccに自動ログインしています…')
+                if USE_EDGE:
+                    self.view.post(data['action'],body)
+                    return
                 req = QWebEngineHttpRequest(QUrl(data['action']),QWebEngineHttpRequest.Method.Post)
                 req.setHeader(b'Content-Type',b'application/x-www-form-urlencoded')
                 req.setPostData(body)

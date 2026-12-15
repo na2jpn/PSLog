@@ -5,7 +5,8 @@ param(
     [string]$CertificateThumbprint = $env:PSLOG_SIGN_CERT_THUMBPRINT,
     [string]$SignToolPath = $env:PSLOG_SIGNTOOL,
     [string]$TimestampUrl = $env:PSLOG_TIMESTAMP_URL,
-    [switch]$MachineCertificateStore
+    [switch]$MachineCertificateStore,
+    [switch]$WithQtWebEngine
 )
 $ErrorActionPreference = 'Stop'
 if ($Sign -and $NoSign) { throw '-Sign and -NoSign cannot be combined.' }
@@ -32,7 +33,16 @@ try {
     python -m PyInstaller --noconfirm --clean --onefile --windowed --name PSLogUpdater --icon "assets/pslog.ico" --version-file "build/version-updater.txt" updater.py
     if ($LASTEXITCODE -ne 0) { throw 'PSLogUpdater build failed.' }
 
-    python -m PyInstaller --noconfirm --clean --onedir --windowed --name pslog --icon "assets/pslog.ico" --version-file "build/version-pslog.txt" --hidden-import xlrd --add-data "LICENSE.md;licenses" --add-data "LICENSING.md;licenses" --add-data "AUTHOR_NOTICE.txt;licenses" --add-data "assets/pslog_icon.png;assets" --add-data "assets/sounds;assets/sounds" --add-data "config/db/locations.json;config/db" --add-data "config/db/aja_locations.json;config/db" --add-data "config/db/club_db.csv;config/db" --add-data "config/db/club_db_meta.json;config/db" --add-data "config/db/cty.dat;config/db" --add-data "config/db/cty_meta.json;config/db" --add-data "config/db/country_history.json;config/db" --add-data "config/db/cty_LICENSE.txt;config/db" --add-data "config/templates/pdf;config/templates/pdf" --add-data "config/rules;config/rules" --add-data "config/db/contest;config/db/contest" --add-data "config/templates/cabrillo;config/templates/cabrillo" main.py
+    # Standard x64 build uses the Evergreen runtime installed on Windows.
+    $browserArgs = @()
+    if (-not $WithQtWebEngine) {
+        $browserArgs = @('--exclude-module', 'eqsl_qt',
+            '--exclude-module', 'PySide6.QtWebEngineCore',
+            '--exclude-module', 'PySide6.QtWebEngineWidgets',
+            '--exclude-module', 'PySide6.QtWebEngineQuick',
+            '--add-data', 'vendor/webview2;vendor/webview2')
+    }
+    python -m PyInstaller @browserArgs --noconfirm --clean --onedir --windowed --name pslog --icon "assets/pslog.ico" --version-file "build/version-pslog.txt" --hidden-import xlrd --add-data "LICENSE.md;licenses" --add-data "LICENSING.md;licenses" --add-data "AUTHOR_NOTICE.txt;licenses" --add-data "assets/pslog_icon.png;assets" --add-data "assets/sounds;assets/sounds" --add-data "config/db/locations.json;config/db" --add-data "config/db/aja_locations.json;config/db" --add-data "config/db/club_db.csv;config/db" --add-data "config/db/club_db_meta.json;config/db" --add-data "config/db/cty.dat;config/db" --add-data "config/db/cty_meta.json;config/db" --add-data "config/db/country_history.json;config/db" --add-data "config/db/cty_LICENSE.txt;config/db" --add-data "config/templates/pdf;config/templates/pdf" --add-data "config/rules;config/rules" --add-data "config/db/contest;config/db/contest" --add-data "config/templates/cabrillo;config/templates/cabrillo" main.py
     if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     New-Item -ItemType Directory -Force "dist/pslog/exec" | Out-Null
     New-Item -ItemType Directory -Force "dist/pslog/meta" | Out-Null
@@ -43,6 +53,30 @@ try {
     # This catches a damaged/incomplete PyInstaller archive before a ZIP can be released.
     $selfCheck = Start-Process -FilePath (Join-Path $PSScriptRoot "dist/pslog/pslog.exe") -ArgumentList '--update-self-check' -WorkingDirectory (Join-Path $PSScriptRoot "dist/pslog") -Wait -PassThru
     if ($selfCheck.ExitCode -ne 0) { throw "Frozen PSLog self-check failed (exit $($selfCheck.ExitCode)); packaging stopped." }
+
+    if (-not $WithQtWebEngine) {
+        $loader = Join-Path $PSScriptRoot 'dist/pslog/_internal/vendor/webview2/WebView2Loader.dll'
+        if ((Get-FileHash -Algorithm SHA256 -LiteralPath $loader).Hash -ne '462b36fd1be6ca9f7563466a89e57c41ef4a4def3e0a84fa885d203aea4a3aaf') {
+            throw 'Microsoft WebView2 loader missing or damaged.'
+        }
+        if (Get-ChildItem 'dist/pslog' -Recurse -File -Filter '*Qt*WebEngine*') {
+            throw 'Unexpected Qt WebEngine files in the compact Windows build.'
+        }
+        Write-Host 'Checking WebView2 offline before signing...'
+        $edgeStart = New-Object System.Diagnostics.ProcessStartInfo
+        $edgeStart.FileName = Join-Path $PSScriptRoot 'dist/pslog/pslog.exe'
+        $edgeStart.WorkingDirectory = Join-Path $PSScriptRoot 'dist/pslog'
+        $edgeStart.UseShellExecute = $false
+        $edgeStart.Arguments = '--webview2-self-check'
+        $edgeCheck = [System.Diagnostics.Process]::Start($edgeStart)
+        if (-not $edgeCheck.WaitForExit(40000)) {
+            $edgeCheck.Kill()
+            throw 'WebView2 self-check timed out. Verify the Evergreen runtime.'
+        }
+        if ($edgeCheck.ExitCode -ne 0) {
+            throw "WebView2 self-check failed (exit $($edgeCheck.ExitCode)). Verify the Evergreen runtime. Signing and packaging stopped."
+        }
+    }
 
     # Sign the exact executables that will be packaged. Hashes must be created
     # afterwards; signing an EXE inside an existing ZIP would invalidate them.
@@ -71,5 +105,6 @@ try {
     # Ver1.043以降は通常のWindows版ZIPを、そのままPSLogのバージョンアップ機能で使用します。
 
     Write-Host "Created: $releaseFile"
+    Write-Host ("ZIP size: {0:N1} MiB" -f ((Get-Item -LiteralPath $releaseFile).Length / 1MB))
     Write-Host 'Windows runtime checks are still required. See WINDOWS_CHECKLIST.txt in the source tree.'
 } finally { Pop-Location }

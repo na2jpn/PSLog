@@ -682,7 +682,7 @@ class EQSLDialog(SafeDialog):
             selection=Selection(self.plan)
             dialog=MoveDialog(self,selection,self.nickname.text())
         except (ImportError,RuntimeError):
-            self.show_status('公式ログイン画面を開けません。Qt WebEngineの導入状態を確認してください。',True)
+            self.show_status('公式ログイン画面を開けません。ブラウザー部品の読み込みに失敗しました。PSLogの配布ZIPを再展開してください。',True)
             return
         except StorageError as ex:
             self.show_status(str(ex),True)

@@ -1,5 +1,7 @@
 # PSLog 1.27
 
+Windows版では、eQSL.ccの「選択をArchiveへ」にPCの[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)を使用します。[WebView2Loaderのライセンス](vendor/webview2/LICENSE.txt)・[通知事項](vendor/webview2/NOTICE.txt)
+
 ## 作者・保守担当 / Author and maintainer
 
 **Hiroshi Tanaka (JH1HST)** — GitHub: [@na2jpn](https://github.com/na2jpn)

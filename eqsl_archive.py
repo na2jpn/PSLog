@@ -153,7 +153,7 @@ def finish_move(repo,plan,password,nickname,cancelled,selection,reason):
     return summary,path,verified
 
 
-# Isolated browser world. Read visible cells, never cookies, login fields or hidden IDs.
+# Read visible cells, never cookies, login fields or hidden IDs.
 # The final check and click run in one event-loop turn, against the current form.
 def form_script(own, selected=None):
     return 'JSON.stringify(('+_FORM.replace('OWN_CALL',json.dumps(own.upper()))+')('+json.dumps(selected,ensure_ascii=True)+'))'

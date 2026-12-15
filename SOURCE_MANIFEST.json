@@ -4,8 +4,8 @@
   "version": "1.27",
   "status": "CANONICAL_FULL_SOURCE",
   "created_at": "2026-12-15",
-  "base_github_commit": "a383ac171c5f9309b371aa238d6544573d768bbb",
-  "base_github_tree": "c817912135533db75f4d77f59b04364f2d263424",
+  "base_github_commit": "4bfb9d787af9f59c9c189f5a6d7b750f833adc6b",
+  "base_github_tree": "28ff87adfc0830a3216bb3409c31c59a8ef48415",
   "integrates": [
     "1.22 canonical with FIX1 and All Osaka correction",
     "QRP Club 2026 r2 official name",
@@ -45,7 +45,8 @@
     "1.27 r11: release eQSL dialogs, timers and private browser resources on return to main",
     "1.27 r12: auto-select received cards and handle complete duplicate groups in Archive",
     "1.27 r13: per-station/QTH Windows eQSL credentials, streaming ZIP verification and responsive update preflight",
-    "1.27 r14: public canonical source, ALL JA0 1.8 MHz 2026 C18/F18 scoring and JARL submission, unified 1.27 release notes"
+    "1.27 r14: public canonical source, ALL JA0 1.8 MHz 2026 C18/F18 scoring and JARL submission, unified 1.27 release notes",
+    "1.27 r15: Compact Windows build with Evergreen WebView2 for eQSL Archive, offline pre-signing check."
   ],
   "verification": {
     "version": "1.27",
@@ -55,15 +56,8 @@
     "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
     "pyside": "6.8.3",
     "qt_platform": "offscreen",
-    "command": "python -m unittest -q <modules> (191 modules in 21 independent processes)",
-    "full_suite": {
-      "tests": 1292,
-      "seconds": 191.76,
-      "result": "OK",
-      "exit_code": 0
-    },
-    "targeted_new_tests": 95,
-    "python_syntax_files": 414,
+    "targeted_new_tests": 6,
+    "python_syntax_files": 418,
     "official_references": [
       {
         "url": "https://www.eqsl.cc/qslcard/Programming.cfm",
@@ -189,6 +183,22 @@
         "https://jarl-nn.asama-net.com/index.php?html_id=00000023"
       ],
       "test_log_merge_gui": "explicit shutdown after DeferredDelete"
+    },
+    "r14_baseline_full_suite": {
+      "tests": 1292,
+      "seconds": 191.76,
+      "result": "OK",
+      "exit_code": 0
+    },
+    "r14_baseline_command": "python -m unittest -q <modules> (191 modules in 21 independent processes)",
+    "command": "python -m unittest test_v127_webview2 test_v127 test_v127_eqsl_reply test_v127_archive test_v127_jcc test_v127_ja0 test_windows_package test_update_package",
+    "r15": {
+      "related_tests": 121,
+      "result": "OK",
+      "qt_browser_fixtures": 12,
+      "compact_pyinstaller_collection": "Linux x64, Qt WebEngine absent, WebView2Loader and license included",
+      "windows_executable_build_performed": false,
+      "live_archive": false
     }
   },
   "files": {
@@ -269,8 +279,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "README.md": {
-      "bytes": 16437,
-      "sha256": "93c9a20d20b05fc641a441ec5fc9f83810a1eebff732f724a41b0f80ba30695b"
+      "bytes": 16738,
+      "sha256": "3ae39c9bfecbde35f59a08db59adb5d0aa762d2cbca518c4fe061c2f164aa7ca"
     },
     "RELEASE_NOTES_1.20.md": {
       "bytes": 2664,
@@ -313,8 +323,8 @@
       "sha256": "d2361e9ca97b6e6f014baaac8f731032655c086f5968b6279b0c998c7f28ba6e"
     },
     "USER_GUIDE.txt": {
-      "bytes": 40464,
-      "sha256": "a475aa37e5c9ed8383652d26594f6e820cb7329bc24210ac9779d261a92eb4e6"
+      "bytes": 40639,
+      "sha256": "a8a1767623e1f4ea881eaf5c6cdd3a5e8a498d185e04528b7f816b50c5c0fdca"
     },
     "WINDOWS_BUILD.md": {
       "bytes": 6825,
@@ -2165,8 +2175,8 @@
       "sha256": "8f7b8b1475999e552bd76e268d01be61622fa2b4e59a3e671c435f6b095ca887"
     },
     "docs/EQSL_RECEIPTS.md": {
-      "bytes": 10057,
-      "sha256": "5bbf02293c412594cbe4fcfd2a9d6e93aad6689fcc08f0207fb9b21718b3e394"
+      "bytes": 10218,
+      "sha256": "caf0f8047fdad8e1675ffb7d3d2558c05b92488301e9fa0eee6e1b42d4dc5a3e"
     },
     "docs/IMPLEMENTATION_STATUS.md": {
       "bytes": 29626,
@@ -2269,8 +2279,8 @@
       "sha256": "d615b7aab0f0f3fce80f502b4c9d0e7caf72f12d7689f32255488f38408a3cc7"
     },
     "docs/VALIDATION_1.27.md": {
-      "bytes": 10399,
-      "sha256": "16dae4cb84ad75376eb863aa5bbfc972e8344564ad91d388d823fcfbed3abbc9"
+      "bytes": 12243,
+      "sha256": "1f23099f579ba3de56581334b7ee2624e868f4aecbb945e77416da6265abeffe"
     },
     "docs/activity-research/AJA_STAGE9_SOURCES.md": {
       "bytes": 1025,
@@ -4685,8 +4695,8 @@
       "sha256": "c8c66dbab623711e53673ce43b968591ef8a8b88fc9e5b35c77c269719b15c3f"
     },
     "docs/validation/v1.27_unittest.json": {
-      "bytes": 4796,
-      "sha256": "972fa75b90c65f32c342c6b7c8d78a4dffdafae9198a9abe50bdc472263b88cd"
+      "bytes": 5270,
+      "sha256": "181271c65c11ec11df43e946b1f0bb40fba5b8f348d57217f9e1f853da572a76"
     },
     "docs/validation/ver1.17/baseline_native_summary.json": {
       "bytes": 806,
@@ -4713,12 +4723,12 @@
       "sha256": "047ece067455c122c8923c91767865bf08c3e2dc92ceb7263abf6da2c03208d8"
     },
     "eqsl_archive.py": {
-      "bytes": 14886,
-      "sha256": "76d9d51c2e891d1b0084b6bd24ae4d3083a8b7a934946f64f491abb63f2ef527"
+      "bytes": 14862,
+      "sha256": "267672747a87c04efd15e2a4e1a88e6d4c5742efa26f7d023d17fc18d9b37b94"
     },
     "eqsl_browser.py": {
-      "bytes": 15088,
-      "sha256": "25ab81a9d6fc0821014953aa69f00d5a8cce2e8b2e3c1a8260ddcef40e870a40"
+      "bytes": 15569,
+      "sha256": "2d07123b018b3790228045ac605515562d3e21f10c0b928829eb2581e90aa037"
     },
     "eqsl_client.py": {
       "bytes": 12613,
@@ -4736,6 +4746,10 @@
       "bytes": 3305,
       "sha256": "fa9d9f183806888b0af3fd68d5cb319095aa5bf0cf2e15e1b0f4be5ce2859692"
     },
+    "eqsl_qt.py": {
+      "bytes": 1306,
+      "sha256": "1a8e0a1dfb3a1304d73a19d144d17bea4fab4212a1f49518c1909e6c238a770c"
+    },
     "eqsl_receipts.py": {
       "bytes": 15945,
       "sha256": "b0a0a54113d06cc0c7ce7bd660600abdf22c0b53e412bc6553f9d9ec26af6e8e"
@@ -4745,8 +4759,8 @@
       "sha256": "688fe86e852b595f61aaef298091527b5644f13ec43f686887dba956eb3d287c"
     },
     "eqsl_ui.py": {
-      "bytes": 45811,
-      "sha256": "ea5eb8259202ca060b0c05433e7f5835d3e207afde23aa0bac5c766cab0f331d"
+      "bytes": 45864,
+      "sha256": "c98ab0243114043e081e5a949580e3308b7b5712991309d77b5db9cc026cc600"
     },
     "export_ui.py": {
       "bytes": 14683,
@@ -4869,8 +4883,8 @@
       "sha256": "16345f06404f94acb24a9c34be9ffdde3321a639a6dadb514c6ceb519f9ad418"
     },
     "main.py": {
-      "bytes": 182376,
-      "sha256": "d1ee23c3e582c3459ba5908ae6f952e213c69ef0414d31276b72c40b07d0b3ec"
+      "bytes": 182496,
+      "sha256": "a34560d0d2e9e2bc07e365538bc727366713c2fdf03489b278c909d23e1aec25"
     },
     "meta/UPDATE_HISTORY.txt": {
       "bytes": 32397,
@@ -5756,6 +5770,10 @@
       "bytes": 6616,
       "sha256": "819100c4939fcc27461d5b8b5f57adc3a27e8cdc9df49aec0ac51394a9495ef1"
     },
+    "test_v127_webview2.py": {
+      "bytes": 5777,
+      "sha256": "17cf9629703fdbe5573eae6c7fbb0a17766bacbf91c7e118989d66cb08621fa7"
+    },
     "test_v22.py": {
       "bytes": 1359,
       "sha256": "6c43177fdca25f4e51063ae462ca40672ecae4e7b119c85fef0893dc3dddd9a4"
@@ -5877,8 +5895,28 @@
       "sha256": "af93da2fa2a7f4cf9397e03d96520557912432bf18b8fd40a68fd01d7c6942a8"
     },
     "user_guide.py": {
-      "bytes": 39422,
-      "sha256": "487d6a1251e74de5686c8e5d3b2d30d878c64797338b34de8665b95d2f2a8b64"
+      "bytes": 39597,
+      "sha256": "9543824f61b74fd9073000ac712a088e4bf2139e837beb17f1b79d0f52389e87"
+    },
+    "vendor/webview2/LICENSE.txt": {
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    "vendor/webview2/NOTICE.txt": {
+      "bytes": 3894,
+      "sha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
+    },
+    "vendor/webview2/WebView2Loader.dll": {
+      "bytes": 165968,
+      "sha256": "462b36fd1be6ca9f7563466a89e57c41ef4a4def3e0a84fa885d203aea4a3aaf"
+    },
+    "webview2_com.py": {
+      "bytes": 3008,
+      "sha256": "d4e641c31e1743d832a276fac06ead9bcad3660d4da91004b0897fbda58c178d"
+    },
+    "webview2_host.py": {
+      "bytes": 10824,
+      "sha256": "381cac76e67ffc875fc9b0608fd403dda9a8d0c6b77fa64cf339c0923ac446a3"
     },
     "window_geometry.py": {
       "bytes": 4031,
@@ -5889,8 +5927,8 @@
       "sha256": "49103b0e030a193b978c07dc857ed842faad2e4462500e4a44cfce6400240af6"
     },
     "windows.ps1": {
-      "bytes": 5775,
-      "sha256": "9b14d5f7495c6c7c8a0ceab77cb477cbd92c6b73fa3b96425402068846d04da3"
+      "bytes": 7694,
+      "sha256": "28c326d4bf6c44562a9cd402c602813bb5a78324d4b46d7ea6ee03815746ca19"
     },
     "wrapping_widgets.py": {
       "bytes": 1546,
@@ -5901,5 +5939,5 @@
       "sha256": "0edca1103348944015e83ae37d935608c2c7310134f569c9b4e9994c6b5569a3"
     }
   },
-  "revision": "r14"
+  "revision": "r15"
 }
