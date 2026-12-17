@@ -1,5 +1,6 @@
 """Party and award selection workspaces backed by untouched source log sessions."""
 import json,csv,io
+import nyp
 from pathlib import Path
 from datetime import date
 from PySide6.QtCore import Qt
@@ -45,13 +46,16 @@ class ActivityDialog(SafeDialog):
   for field in (self.year,self.sent,self.profile,self.endorse_band,self.endorse_mode,self.endorse_other):
    label=f.labelForField(field)
    if label:label.setVisible(not field.isHidden())
-  w=QWidget();b=QVBoxLayout(w);self.tabs.addTab(w,'2 確認・選択');b.addWidget(QLabel('申請に使う交信を確認してください。通常は自動で重複を整理して選択済みです。必要な行だけチェックを調整し、終わったら「次へ」で進みます。\n変更は原本ログへ書き戻しません。'))
+  w=QWidget();b=QVBoxLayout(w);self.tabs.addTab(w,'2 確認・選択')
+  self.review_note=QLabel('申請に使う交信を確認してください。必要な行だけチェックして「次へ」で進みます。\n変更は原本ログへ書き戻しません。')
+  self.review_note.setWordWrap(True);b.addWidget(self.review_note)
   self.table=QTableWidget();b.addWidget(self.table);row=QHBoxLayout();b.addLayout(row)
   row.addWidget(button('すべて選択',lambda:self.check_all(True)));row.addWidget(button('すべて選択解除',lambda:self.check_all(False)))
   if award:row.addWidget(button('重複を除いて1単位1件を選択',self.unique))
   row.addStretch();row.addWidget(button('次へ',self.go_submission))
   self.summary_label=QLabel();self.summary_label.setWordWrap(True);b.addWidget(self.summary_label)
-  self.table.itemClicked.connect(lambda _item:self.summary())
+  if award:self.table.itemClicked.connect(lambda _item:self.summary())
+  if not award:self.table.itemChanged.connect(self.refresh_party)
   w=QWidget();f=QFormLayout(w);scroll=QScrollArea();scroll.setWidgetResizable(True);scroll.setWidget(w);self.tabs.addTab(scroll,'3 提出・出力');self.info={}
   fields=[('title','提出大会名'),('own','提出コールサイン'),('category','部門コード／JAG会員番号'),('categoryname','部門名称（JAG：一般・電信など）'),('name','氏名'),('address','住所'),('email','メール'),('tel','電話'),('power','最大電力 W'),('opplace','運用地'),('licensedate','免許年月日（ウェルカム）'),('comments','意見／特記事項'),('signature','署名氏名'),('reviewer1','審査者1（コール・氏名）'),('reviewer2','審査者2（コール・氏名）')]
   for k,label in fields:self.info[k]=QLineEdit();f.addRow(label,self.info[k])
@@ -73,6 +77,9 @@ class ActivityDialog(SafeDialog):
    actions_row.addWidget(self.preview_button);actions_row.addWidget(self.save_button);actions_row.addWidget(self.copy_button);actions_row.addStretch()
    f.addRow(actions)
   else:
+   self.destination=QLabel();self.destination.setWordWrap(True);self.destination.setStyleSheet('background:#e5f3ff;padding:8px;color:#104574')
+   self.web_button=button('提出ページを開く',self.open_site)
+   f.insertRow(0,self.destination);f.insertRow(1,self.web_button)
    f.addRow(self.preview_button);f.addRow(self.save_button)
   self.output=QPlainTextEdit();self.output.setReadOnly(True)
   if award:
@@ -137,10 +144,17 @@ class ActivityDialog(SafeDialog):
    except (OSError,StorageError) as e:
     self.status.setText('入力設定を保存できません：'+str(e));return
   super().reject()
+ def open_site(self):
+  from PySide6.QtCore import QUrl
+  from PySide6.QtGui import QDesktopServices
+  QDesktopServices.openUrl(QUrl(nyp.REPORT if self.kind_id()=='nyp_activity' else nyp.UPLOAD))
+ def refresh_party(self,item):
+  if self.loaded and self.loaded==self.scope():
+   self.output.clear();self.summary()
  def kind_id(self):return self.kind.currentText() if self.award else self.kind.currentData()
  def year_changed(self):
   if not self.award and hasattr(self,'info'):
-   k=self.kind_id();self.kind.setItemText(self.kind.currentIndex(),PARTIES[k][0]+'（'+self.year.text()+'）');self.info['title'].setText(PARTIES[k][0].replace('100周年/','')+'（'+self.year.text()+'）')
+   k=self.kind_id();self.kind.setItemText(self.kind.currentIndex(),PARTIES[k][0]+'（'+self.year.text()+'）');self.info['title'].setText('第80回QSOパーティ' if k=='nyp' and self.year.text()=='2027' else PARTIES[k][0].replace('100周年/','')+'（'+self.year.text()+'）')
  def participant_changed(self):
   if self.award:return
   k=self.kind_id();p=self.participant.currentText()
@@ -177,18 +191,41 @@ class ActivityDialog(SafeDialog):
    else:self.start.clear();self.end.clear()
    self.status.setText('AJAは地域×バンドと同一コール×同一バンドを重複させず、2バンド以上を確認します。' if aja else '100周年はQSL不要です。記念運用局はRMKSの確認タグで指定します。' if anniv else 'QSL受領済みの同一局を1回だけ数え、専用条件と帳票を確認します。' if special else '')
   else:
-   k=self.kind_id();name,y,start,end=PARTIES[k];self.year.setText(y);self.start.setText(start);self.end.setText(end);self.info['title'].setText(name.replace('100周年/','')+'（'+y+'）');self.participant.setVisible(k!='nyp');self.jag_mode.setVisible(k=='jag_warc');self.info['categoryname'].setVisible(k=='jag_warc');self.sticker.setVisible(k=='jag_warc')
-   self.status.setText('初期期間は確認済み資料の開催回です。年度と日時は変更できます。')
+   k=self.kind_id();activity=k=='nyp_activity';is_nyp=k in nyp.KINDS
+   preserve=is_nyp and self.loaded and self.loaded[0] in nyp.KINDS and self.loaded[1:]==self.scope()[1:] and self.year.text()=='2027'
+   name,y,start,end=PARTIES[k]
+   if preserve:start,end=self.start.text(),self.end.text()
+   self.output.clear();self.year.setReadOnly(activity)
+   self.review_note.setText(('NYPに提出した交信だけを選択してください。' if activity else 'レポートと名前を交換した交信を選択し、レピータ経由は除外してください。')+
+     ' 同一局・同日・同バンド・同モードは選択中の最初の1件を使用します。名前・レポートの修正は元ログには反映しません。'
+     if is_nyp else '提出対象をチェックして「次へ」で進みます。変更は原本ログへ書き戻しません。')
+   self.sent.setPlaceholderText('RMKS2に送信名がない交信に使用' if is_nyp else '')
+   self.web_button.setVisible(is_nyp);self.destination.setVisible(is_nyp)
+   self.web_button.setText('100周年 Web申告ページを開く' if activity else 'NYP ログ提出ページを開く')
+   self.destination.setText('NYPに提出した交信だけを選び、電信・電話・デジタルの局数を別途Web申告します。締切：2027年2月6日。保存する集計メモの提出は不要です。' if activity else 'NYP：1月31日までに電子ログをWebまたは nyp@jarl.org に提出。100周年の申告は「1 対象・抽出」で別に選択できます。')
+   self.save_button.setText('申告用集計メモを保存…' if activity else 'ファイルに保存…')
+   for field in [*self.info.values(),self.version,self.oath]:
+    self.submission_form.setRowVisible(field,not activity and (not is_nyp or field not in [self.info[t] for t in ('reviewer1','reviewer2','licensedate','category','categoryname')]))
+   self.info['title'].setReadOnly(is_nyp)
+   self.info['own'].setReadOnly(is_nyp)
+   self.year.setText(y);self.start.setText(start);self.end.setText(end);self.info['title'].setText('第80回QSOパーティ' if k=='nyp' else name.replace('100周年/','')+'（'+y+'）');self.participant.setVisible(not is_nyp);self.jag_mode.setVisible(k=='jag_warc');self.info['categoryname'].setVisible(k=='jag_warc');self.sticker.setVisible(k=='jag_warc')
+   self.status.setText('NYP：レポート＋名前を交換した交信が対象です。レピータ経由は除外してください。'+('NYPに提出した交信のみを集計します。' if activity else '') if is_nyp else '初期期間は確認済み資料の開催回です。年度と日時は変更できます。')
    for widget in (self.participant,self.jag_mode,self.info['categoryname'],self.sticker):
     label=self.submission_form.labelForField(widget)
     if label:label.setVisible(not widget.isHidden())
    bands={'jag_warc':{'10','18','24'},'welcome':{'3.5以下','7','21','28','50','144','430','1200以上'}}.get(k)
    if k.startswith('hamtte'):bands={'3.5以下','7','21','50','144','430','1200以上'}
-   for name,c in self.filters.bands.items():c.setChecked(bands is None or name in bands)
+   if not preserve:
+    for name,c in self.filters.bands.items():c.setChecked(bands is None or name in bands)
+    if is_nyp:
+     for c in self.filters.modes.values():c.setChecked(True)
+   else:
+    self.loaded=self.scope();self.summary()
+    self.status.setText('NYPの選択と修正を引き継ぎました。「2 確認・選択」で集計を確認できます。')
    if k=='welcome':self.participant.setCurrentText('HW')
    elif k!='nyp':self.participant.setCurrentText('一般')
    self.participant_changed()
- def scope(self):return self.kind_id(),tuple(self.owners()),self.start.text(),self.end.text(),self.marker.text(),self.filters.state(),self.profile_id(),self.qsl.isChecked(),self.onlynew.isChecked()
+ def scope(self):return self.kind_id(),self.year.text(),self.sent.text(),tuple(self.owners()),self.start.text(),self.end.text(),self.marker.text(),self.filters.state(),self.profile_id(),self.qsl.isChecked(),self.onlynew.isChecked()
  def profile_id(self):return self.profile.text()+' / '+' / '.join(c.currentText() for c in (self.endorse_band,self.endorse_mode,self.endorse_other) if c.currentText()!='指定なし')
  def ledger(self):return Ledger(self.repo.root,self.kind_id(),self.profile_id(),','.join(sorted(self.owners())))
  def guard(self):
@@ -240,7 +277,7 @@ class ActivityDialog(SafeDialog):
      if r['unit'] in used:continue
      if self.kind_id()=='AJA' and r.get('station_key') in used_stations:continue
     else:
-     r=dict(own=own,date=q.date,time=q.time,band=q.band,mode=q.mode,call=q.call,remarks=q.remarks,rst_sent=q.sent,rst_received=q.received,sent=self.sent.text(),received=exchange(self.kind_id(),q.remarks,q.received,self.marker.text()),member=member(q.remarks),path=str(path),line=line)
+     r=dict(own=own,date=q.date,time=q.time,band=q.band,mode=q.mode,call=q.call,remarks=q.remarks,rst_sent=q.sent,rst_received=q.received,sent=nyp.sent_name(q.remarks,self.sent.text()) if self.kind_id() in nyp.KINDS else self.sent.text(),received=exchange(self.kind_id(),q.remarks,q.received,self.marker.text()),member=member(q.remarks),path=str(path),line=line)
     rows.append(r)
    self.sessions,self.rows=sessions,rows
    self.loaded=self.scope();self.draw();self.info['own'].setText(','.join(owners));self.tabs.setCurrentIndex(1);self.summary()
@@ -260,6 +297,9 @@ class ActivityDialog(SafeDialog):
    self.columns=['use','date','time','call','band','mode','remarks']+extra+['output_notes','notes']
   else:self.columns=['use','date','time','call','band','mode','remarks','rst_sent','sent','rst_received','received','member']
   labels={'use':'提出対象','date':'交信日','time':'時刻 JST','call':'相手コール','band':'BAND','mode':'MODE','remarks':'原本RMKS','unit':'地域・計数単位（修正可）','licensee':'同一コール別免許人（氏名等）','anniv_type':'100周年局種別','extra_region':'別に定める運用地','pref':'都道府県番号','area':'コールエリア','entity':'ARRL Entity候補','itu':'ITU Zone候補','continent':'大陸候補','japan_group':'日本局区分','output_notes':'出力備考','notes':'確認事項','rst_sent':'送信RST','sent':'送信名・番号','rst_received':'受信RST','received':'受信名・番号','member':'HAMtte会員'}
+  if not self.award and self.kind_id() in nyp.KINDS:
+   self.columns[-1]='notes';labels.update(notes='100周年・確認事項',sent='送信名',received='受信名')
+  self.table.blockSignals(True)
   self.table.setColumnCount(len(self.columns));self.table.setHorizontalHeaderLabels([labels[k] for k in self.columns]);self.table.setRowCount(len(self.rows))
   for i,r in enumerate(self.rows):
    for j,k in enumerate(self.columns):
@@ -268,19 +308,22 @@ class ActivityDialog(SafeDialog):
      item.setText('');item.setFlags(Qt.ItemIsEnabled|Qt.ItemIsUserCheckable)
      checked=(k=='use' and not r.get('_candidate_error')) or (k=='member' and bool(r.get(k)))
      item.setCheckState(Qt.Checked if checked else Qt.Unchecked)
-    elif k in ('remarks','notes'):item.setFlags(item.flags()&~Qt.ItemIsEditable)
+    elif k in ('remarks','notes') or (not self.award and self.kind_id() in nyp.KINDS and k in ('date','time','call','band','mode')):
+     item.setFlags(item.flags()&~Qt.ItemIsEditable)
     self.table.setItem(i,j,item)
   self.table.resizeColumnsToContents();self.table.setColumnWidth(self.columns.index('remarks'),220)
+  self.table.blockSignals(False)
   if self.award:self.unique()
  def go_submission(self):
   self.summary()
   if not self.selected():
    self.status.setText('提出対象を1件以上選択してください。');return
   self.status.clear();self.tabs.setCurrentIndex(2)
-  if self.award:self.preview()
+  if self.award or self.kind_id()=='nyp_activity':self.preview()
  def check_all(self,on):
+  self.table.blockSignals(True)
   for i in range(self.table.rowCount()):self.table.item(i,0).setCheckState(Qt.Checked if on else Qt.Unchecked)
-  self.summary()
+  self.table.blockSignals(False);self.output.clear();self.summary()
  def selected(self):
   out=[]
   for i,r in enumerate(self.rows):
@@ -336,6 +379,14 @@ class ActivityDialog(SafeDialog):
     self.summary_label.setText(f'候補 {len(self.rows)}行 ／ 今回選択 {len(rows)} ／ 累計詳細 {m["selected"]}/{m["target"]}{details} ／ '+('条件充足候補' if m['complete'] else '未達または要確認')+'\n'+'\n'.join(m['warnings'][:5]))
    else:self.summary_label.setText(f'候補 {len(self.rows)}行 ／ 選択 {len(rows)}行 ／ 異なる単位 {len({r["unit"] for r in rows})} ／ 初回・全地域の参考目標 {target_count(self.repo.root,self.kind_id())}。追加段階は実績タブで指定。地域・QSL・特記は確認のうえ選択してください。')
   else:
+   if self.kind_id() in nyp.KINDS and 'notes' in self.columns:
+    counts=nyp.Count(rows,self.year.text());notes=iter(counts.notes)
+    self.table.blockSignals(True)
+    for i in range(self.table.rowCount()):
+     self.table.item(i,self.columns.index('notes')).setText(next(notes) if self.table.item(i,0).checkState()==Qt.Checked else '')
+    self.table.blockSignals(False);self.table.resizeColumnToContents(self.columns.index('notes'))
+    self.summary_label.setText(counts.summary()+'\n同一局でも日付・バンド・モードが異なる交信は100周年に計上します。')
+    return
    s=stats(self.kind_id(),rows);self.summary_label.setText(f'選択 {s["rows"]}行 ／ 参考局数 {s["units"]} ／ メンバー {s["members"]}\n'+'\n'.join(s['warnings'][:8]))
  def info_values(self):
   d={k:e.text() for k,e in self.info.items()};d.update(version=self.version.currentText(),sticker=self.sticker.currentText(),oath=self.oath.isChecked());return d
@@ -355,7 +406,14 @@ class ActivityDialog(SafeDialog):
     cumulative=self.ledger().used_records()+rows;indices=selection_indices(self.kind_id(),[dict(r) for r in cumulative]);cumulative=[cumulative[i] for i in indices]
     return workbook_bytes(self.kind_id(),cumulative,self.info_values()),'.xlsx'
    return list_tsv(rows).encode('utf-8-sig'),'.tsv'
-  info=self.info_values();text=jarl_text(self.kind_id(),rows,info)
+  info=self.info_values()
+  if self.kind_id() in nyp.KINDS:
+   counts=nyp.Count(rows,self.year.text());counts.ensure()
+   if self.kind_id()=='nyp_activity':
+    return counts.declaration(rows[0]['own']).encode('cp932'),'.txt'
+   rows=counts.valid
+   if self.year.text()=='2027':info['title']='第80回QSOパーティ'
+  text=jarl_text(self.kind_id(),rows,info)
   if self.kind_id().startswith('hamtte'):return xlsx_bytes(hamtte_sheets(rows,info)),'.xlsx'
   return text.encode('cp932'),'.txt'
  def preview(self):

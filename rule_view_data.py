@@ -159,7 +159,8 @@ def _fmt_party_stamp(value):
 
 
 PARTY_INFO={
-    'nyp':dict(bands='アマチュア局に許可されたバンド（公式規約を確認）',exchange='PSLogではRMKSの交換内容を使用します。交換内容の詳細は公式規約を確認してください。',repeat='同一相手局は1局として集計します。'),
+    'nyp':dict(bands='アマチュア局に許可されたバンド（公式規約を確認）',exchange='レポート＋名前（通称・イニシャル可）。RMKSに相手名、RMKS2に自局名。レピータ不可。',repeat='異なる20局以上。1月31日までにWebまたは nyp@jarl.org へ提出。'),
+    'nyp_activity':dict(bands='NYPに提出した交信（SWLを除く）',exchange='レポート＋名前。電信・電話・デジタルの局数を2027年2月6日までにWeb申告。',repeat='同一局でも日付・バンド・モードのいずれかが異なれば別に計上します。'),
     'hamtte_spring':dict(bands='3.5 / 7 / 21 / 50 / 144 / 430 / 1200MHz以上（PSLog登録条件）',exchange='HAMtteメンバーは HMT を判定します。',repeat='同一相手局は1日1回として集計します。'),
     'hamtte_summer':dict(bands='3.5 / 7 / 21 / 50 / 144 / 430 / 1200MHz以上（PSLog登録条件）',exchange='HAMtteメンバーは HMT を判定します。',repeat='同一相手局は1日1回として集計します。'),
     'hamtte_winter':dict(bands='3.5 / 7 / 21 / 50 / 144 / 430 / 1200MHz以上（PSLog登録条件）',exchange='HAMtteメンバーは HMT を判定します。',repeat='同一相手局は1日1回として集計します。'),

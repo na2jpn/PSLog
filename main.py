@@ -1,4 +1,4 @@
-"""PSLog 1.27 application entry point and main/session UI."""
+"""PSLog 1.28 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication,QMainWindow,QWidget,QVBoxLayout,QHBo
 from app_paths import data_directory,open_folder
 from path_label import PathLabel
 import contest_number
+import nyp
 from model import QSO, now_jst, default_rst, validate_station, LOCATIONS, preserve_grid
 from input_normalization import callsign as normalize_callsign, amateur_callsign_entry, date_text, machine_text, time_text
 from mode_text import split_mode_value, combine_mode_value
@@ -951,9 +952,9 @@ class Window(QMainWindow):
         self.c_number_per_band.setToolTip('各バンドの次の番号を保持します。初めて使うバンドは、最初に入力した初期値から始めます。')
         number_options.addWidget(self.c_number_increment);number_options.addWidget(self.c_number_per_band);number_options.addStretch()
         form.addLayout(number_options)
-        exchanges=QGridLayout()
+        exchanges=QGridLayout();self.exchange_labels=[]
         for col,text in enumerate(('自分のコンテストナンバー（RMKS2）','相手のコンテストナンバー（RMKS）')):
-            label=QLabel(text);label.setWordWrap(True);exchanges.addWidget(label,0,col)
+            label=QLabel(text);label.setWordWrap(True);exchanges.addWidget(label,0,col);self.exchange_labels.append((label,text))
         self.c_own_exchange=QLineEdit();self.c_own_exchange.setPlaceholderText('送信するコンテストナンバー')
         self.c_own_exchange.setToolTip('このコンテストタブ専用です。「RECでナンバー値＋」がONなら記録後に次の番号へ進みます。番号と設定はタブ切替・再起動後も保持します。周波数のRMKS2自動セットがONの場合、保存時に周波数を末尾へ追記します。')
         self.c_exchange=QLineEdit();self.c_exchange.setPlaceholderText('受信したコンテストナンバー')
@@ -971,6 +972,11 @@ class Window(QMainWindow):
         band_stats_layout=QVBoxLayout(band_stats);band_stats_layout.setContentsMargins(8,7,8,7)
         self.c_band_counts=QLabel();self.c_band_counts.setTextFormat(Qt.TextFormat.RichText);self.c_band_counts.setWordWrap(True)
         band_stats_layout.addWidget(self.c_band_counts)
+        self.nyp_status=QLabel();self.nyp_status.setWordWrap(True);self.nyp_status.setStyleSheet('background:#e4f2fc;color:#104574;padding:5px;font-weight:bold')
+        self.nyp_status.hide();band_stats_layout.addWidget(self.nyp_status)
+        self.nyp_counts=None
+        for edit in (self.c_call,self.c_date):edit.textChanged.connect(self._nyp_hint)
+        self.c_mode.currentTextChanged.connect(self._nyp_hint)
         left.addWidget(band_stats,0)
         left.addStretch(1)
 
@@ -1380,6 +1386,9 @@ class Window(QMainWindow):
         layout.addWidget(QLabel('自局コールサイン'),0,0);layout.addWidget(call,0,1)
         layout.addWidget(QLabel('コンテスト英名'),1,0);layout.addWidget(name,1,1)
         layout.addWidget(QLabel('対象年月（YYYYMM）'),2,0);layout.addWidget(ym,2,1)
+        preset=QPushButton('NYP 2027（QSOパーティ・100周年）をセット')
+        preset.setAutoDefault(False);layout.addWidget(preset,4,0,1,2)
+        preset.clicked.connect(lambda:(name.setText('NYP'),ym.setText('202701')))
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons,3,0,1,2)
         while True:
             if dialog.exec()!=QDialog.DialogCode.Accepted:return
@@ -1464,10 +1473,40 @@ class Window(QMainWindow):
                 pass
         session=self._active_workspace()
         session.update(call=call,contest_name=name,event_ym=event_ym,band=self.c_band.currentText().strip(),mode=self.c_mode.currentText().strip(),my_qth=self.c_my_qth.text())
+        self._set_nyp_mode(session)
         self.station=(call,contest_suffix(name,event_ym));self.contest_entry.setEnabled(True)
         self.session_tabs.setTabText(self.active_workspace_index,name);self.reload_contest_logs();self.c_call.setFocus()
         if save_now:self._persist_workspace_quiet()
         return True
+
+    def _set_nyp_mode(self,session):
+        active=session['contest_name'].upper() in ('NYP','NYP2027') and session['event_ym']=='202701'
+        self.nyp_counts=nyp.Count([]) if active else None
+        self.nyp_status.setVisible(active)
+        for widget in (self.c_number_increment,self.c_number_per_band):
+            widget.setVisible(not active)
+            if active:
+                widget.blockSignals(True);widget.setChecked(False);widget.blockSignals(False)
+        if active:session.update(number_increment=False,number_per_band=False)
+        for (label,original),caption in zip(self.exchange_labels,('自分の名前（RMKS2）','相手の名前（RMKS）')):
+            label.setText(caption if active else original)
+        if not hasattr(self,'number_tip'):self.number_tip=self.c_own_exchange.toolTip()
+        self.c_own_exchange.setToolTip('送信名は記録後も保持します。' if active else self.number_tip)
+        self.c_own_exchange.setPlaceholderText('自分の名前・通称' if active else '送信するコンテストナンバー')
+        self.c_exchange.setPlaceholderText('相手の名前・通称' if active else '受信したコンテストナンバー')
+        self.c_table.horizontalHeaderItem(5).setText('交換した名前' if active else 'コンテストナンバー')
+
+    def _nyp_hint(self,*_):
+        counts=self.nyp_counts
+        if counts is None:return
+        text=counts.summary()
+        if self.c_call.text().strip():
+            try:
+                day=self.c_date.text().strip() or now_jst().strftime('%Y-%m-%d')
+                key=nyp.key(self.c_call.text(),day,self.c_band.currentText(),self.c_mode.currentText())
+                text+='\nNYP：'+('交信済' if key[0] in counts.calls else '新規')+'　100周年：'+('重複' if key in counts.keys else '新規')
+            except ValueError:pass
+        self.nyp_status.setText(text)
 
     def set_contest_station(self):
         self._activate_contest_station(True)
@@ -1523,6 +1562,9 @@ class Window(QMainWindow):
         ordered=[band for band in sorted(counts,key=sort_key) if counts[band]>0 or band==current]
         parts=[band_badge(band,counts[band]) for band in ordered]
         body='&nbsp;&nbsp;'.join(parts) if parts else '交信なし'
+        if self.nyp_counts is not None and self._active_workspace().get('type')=='contest' and self.station:
+            self.nyp_counts=nyp.Count(nyp.entry(q) for owner,q in self.rows if owner==self.station)
+            self._nyp_hint()
         self.c_band_counts.setText(body+'&nbsp;&nbsp;｜&nbsp;&nbsp;'+total_badge(total))
 
     def contest_mode_changed(self,mode):
@@ -1546,7 +1588,7 @@ class Window(QMainWindow):
         except (StorageError,OSError) as e:country_note=' 国名補助: '+str(e)
         self._apply_radio_autoset('contest')
         self.update_contest_path();self.contest_search();self.c_exchange.setFocus();self.c_exchange.selectAll()
-        self.c_status.setText(call+' をセットしました。コンテストナンバーを入力してRETURN。'+country_note)
+        self.c_status.setText(call+' をセットしました。'+('相手の名前' if self.nyp_counts is not None else 'コンテストナンバー')+'を入力してRETURN。'+country_note)
 
     @staticmethod
     def _history_summary_html(base,count):
@@ -1623,6 +1665,10 @@ class Window(QMainWindow):
         self.c_call.setText(normalize_callsign(self.c_call.text()))
         try:
             from remarks_sections import validate_component
+            if self.nyp_counts is not None and any(widget.text().strip() in ('','-') for widget in (self.c_sent,self.c_received)):
+                raise ValueError('NYPは送信・受信レポートを入力してください。')
+            if self.nyp_counts is not None and (not self.c_own_exchange.text().strip() or not self.c_exchange.text().strip()):
+                raise ValueError('NYPは自分と相手の名前（通称・イニシャル可）を入力してください。')
             validate_component(self.c_own_exchange.text(),'自分のコンテストナンバー')
             validate_component(self.c_exchange.text(),'相手のコンテストナンバー')
             own_number=self.c_own_exchange.text().strip()

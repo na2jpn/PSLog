@@ -12,7 +12,7 @@ class Fix5Tests(unittest.TestCase):
    def read(self,n):return b'{"musen":[]}'
   def opener(req,timeout):
    params=parse_qs(urlparse(req.full_url).query)
-   self.assertEqual(params['SK'],['2']);self.assertEqual(params['DA'],['0']);self.assertEqual(params['MA'],['JH1HST'])
+   self.assertEqual(params['SK'],['2']);self.assertEqual(params['DA'],['1']);self.assertEqual(params['MA'],['JH1HST'])
    self.assertEqual(req.get_header('Referer'),'https://2jp.org');self.assertIn('Chrome/155.',req.get_header('User-agent'));self.assertEqual(timeout,15)
    return Response()
   self.assertEqual(b.request_location('JH1HST',opener),{'musen':[]})

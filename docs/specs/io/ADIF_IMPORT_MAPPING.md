@@ -16,7 +16,7 @@
 | FREQ | BANDがなければ帯域表から判定。元周波数はRMKSへ保持 |
 | MODE | PSLOG独自MODE、SUBMODE、MODEの順で採用。未知モードも取り込める |
 | RST | 欠落は空欄。FT8/FT4/FT2/FreeDV系のゼロを+00へ正規化 |
-| HIS QTH | QTH_INTLまたはQTH。GRIDSQUAREがあれば追加 |
+| HIS QTH | QTH_INTLまたはQTH。GRIDSQUAREがあれば先頭に1回だけ配置（例：PM95 Japan） |
 | MY QTH | PSLOG独自値、MY_CITY_INTL、MY_CITY、MY_GRIDSQUAREの順 |
 | JCCJCG | APP_PSLOG_JCCJCGのみ。CNTYからの自動変換は未実装 |
 | RMKS | COMMENT_INTLまたはCOMMENT。未使用項目はADIF_EXTRAのJSONへ保持 |

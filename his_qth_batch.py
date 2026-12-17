@@ -21,7 +21,7 @@ _LOOKUP_SLOT=threading.BoundedSemaphore(1)
 MIC_HEADERS={'Referer':'https://2jp.org','Content-Type':'application/x-www-form-urlencoded'}
 
 def location_url(call):
-    return API+'?'+urlencode({'ST':1,'OF':2,'DA':0,'OW':'AT','SK':2,'DC':1,'SC':1,'MC':1,'MA':call.upper()})
+    return API+'?'+urlencode({'ST':1,'OF':2,'DA':1,'OW':'AT','SK':2,'DC':1,'SC':1,'MC':1,'MA':call.upper()})
 
 def request_location(call,opener=None):
     if '/' in call or not DOMESTIC.fullmatch(call.upper()):raise ValueError('日本の移動表記なしの局だけを照会できます。')
@@ -60,15 +60,24 @@ def license_day(value,last=False):
         except ValueError:continue
     return (found[-1] if last else found[0]) if found else ''
 
-def location_options(data,call,locations):
+def license_state(start,end,today):
+    if end and end<today:return '期限切れ'
+    if start and start>today:return '開始前'
+    if not end:return '期限不明'
+    return '有効期間内' if start else '期限内・開始日不明'
+
+
+def location_options(data,call,locations,*,all_licenses=False,today=None):
+    from datetime import datetime,timedelta,timezone
+    today=today or datetime.now(timezone(timedelta(hours=9))).date().isoformat()
     if not isinstance(data,dict) or data.get('err') or data.get('errs'):raise StorageError('総務省APIがエラーを返しました。')
     records=data.get('musen')
     if not isinstance(records,list):raise StorageError('総務省APIの応答形式を確認できません。')
     total=data.get('musenInformation',{}).get('totalCount')
     if total is not None and int(total)>len(records):raise StorageError('検索結果が省略されているため所在地を確定できません。')
-    grouped={}
+    result=[]
     for record in records:
-        detail=record.get('detailInfo',{});info=record.get('listInfo',{})
+        detail=record.get('detailInfo') or {};info=record.get('listInfo') or {}
         identity=detail.get('identificationSignals') or info.get('identificationSignals') or info.get('name') or ''
         if not re.search(r'(?<![A-Z0-9/])'+re.escape(call.upper())+r'(?![A-Z0-9/])',str(identity).strip().upper()):continue
         address=unicodedata.normalize('NFKC',str(detail.get('radioEuipmentLocation') or detail.get('radioEquipmentLocation') or info.get('tdfkCd') or '')).strip()
@@ -81,20 +90,26 @@ def location_options(data,call,locations):
             if len(matches)==1 and qth_for_row(matches[0]):option['row']=matches[0]
             else:option['error']='所在地を一意に対応できません。'
         else:option['error']='所在地DBに対応する市区町村がありません: '+(address or '所在地未取得')
-        # Deduplicate equal source locality strings, not different license addresses.
-        previous=grouped.get(address)
-        if previous is None or (option['start_day'],option['end_day'])>(previous['start_day'],previous['end_day']):grouped[address]=option
-    if not grouped:raise StorageError('一致局の所在地を取得できません。')
-    result=list(grouped.values())
+        option['state']=license_state(option['start_day'],option['end_day'],today)
+        result.append(option)
+    if not result:raise StorageError('一致局の所在地を取得できません。')
+    priority={'有効期間内':3,'期限内・開始日不明':2,'期限不明':1,'期限切れ':0,'開始前':0}
+    comparable='start_day' if all(o['start_day'] for o in result) else 'end_day' if all(o['end_day'] for o in result) else None
+    result.sort(key=lambda o:(priority[o['state']],o[comparable] if comparable else o['start_day'] or o['end_day'],o['end_day'],o['address']),reverse=True)
+    if not all_licenses:
+        # Keep every license in the viewer; offer one choice per location in a batch.
+        grouped={}
+        for o in result:grouped.setdefault(o['address'],o)
+        result=list(grouped.values())
     basis='start_day' if all(o['start_day'] for o in result) else 'end_day' if all(o['end_day'] for o in result) else None
-    result.sort(key=lambda o:(o[basis] if basis else o['start_day'] or o['end_day'],o['address']),reverse=True)
-    for i,option in enumerate(result):option['latest']=bool(len(result)>1 and basis and i==0 and (len(result)==1 or result[0][basis]>result[1][basis]))
+    for i,option in enumerate(result):option['latest']=bool(len(result)>1 and basis and i==0 and all(option[basis]>other[basis] for other in result[1:]))
     return result
 
 def location_from_response(data,call,locations):
     options=location_options(data,call,locations)
     if len(options)!=1:raise StorageError('複数所在地のため確定できません。候補を確認してください。')
     if options[0]['row'] is None:raise StorageError(options[0]['error'])
+    if options[0]['state'] in ('期限切れ','開始前'):raise StorageError('免許は'+options[0]['state']+'です。')
     return options[0]['row']
 
 
@@ -194,7 +209,8 @@ def lookup_batch(repo,paths,own,limit=20,include_code=True,*,lookup=request_loca
                     else:
                         candidate.after=replace(c.qso,his_qth=qth,code=code if include_code and not c.qso.code.strip() else c.qso.code)
                         candidate.note=('最新候補（免許日付順）／' if option['latest'] else '')+('複数所在地：選択してください／' if ambiguous else '取得済み：')+option['address']
-                    if candidate.after is None:candidate.selected=False
+                    candidate.note=option['state']+'／'+candidate.note
+                    if candidate.after is None or option['state'] in ('期限切れ','開始前'):candidate.selected=False
                 processed.append(candidate)
     progress(processed_count,len(candidates),'')
     return processed,status

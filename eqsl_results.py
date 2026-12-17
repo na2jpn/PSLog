@@ -19,6 +19,7 @@ class ActionWorker(QThread):
         self.operation=operation
         self.repo=repo
         self.plan=plan
+        self.account=plan.own
         self.password=password
         self.nickname=nickname
         self.result=None
@@ -28,14 +29,14 @@ class ActionWorker(QThread):
         try:
             args=(self.repo,self.plan,self.password,self.nickname,self.isInterruptionRequested)
             if self.operation=='reply':
-                self.result=send_replies(*args,self.progress.emit)
+                self.result=send_replies(*args,self.progress.emit,account=self.account)
             elif self.operation=='display':
                 self.result=display_cards(*args,self.progress.emit,self.picture.emit)
             elif self.operation=='move':
                 from eqsl_archive import finish_move
                 self.result=finish_move(*args,*self.hit)
             elif self.operation=='outbox':
-                self.result=check_outbox(*args,self.hit)
+                self.result=check_outbox(*args,self.hit,account=self.account)
             else:
                 self.result=verify_archive(*args)
         except StorageError as exc:

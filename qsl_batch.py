@@ -46,6 +46,9 @@ class Plan:
     snapshots: dict
     consumed: bool = False
 
+    def watched_files(self,repo):
+        return scope_files(repo,self.own)
+
 def read_entries(data,zone,encoding):
     if zone not in ('JST','UTC'):raise StorageError('JSTまたはUTCを選択してください。')
     if encoding not in ('utf-8-sig','cp932'):raise StorageError('文字コードを選択してください。')
@@ -481,7 +484,7 @@ def commit(repo,plan,folder):
         replace_bytes(csv_path,csv_data,expected_csv);expected_csv=Snapshot.read(csv_path)
     with operation_lock(repo.book):
         plan.snapshot.check(plan.source)
-        if scope_files(repo,plan.own)!=sorted(plan.snapshots):raise ExternalChange('照合後に対象ログが増減しました。再照合してください。')
+        if plan.watched_files(repo)!=sorted(plan.snapshots):raise ExternalChange('照合後に対象ログが増減しました。再照合してください。')
         for p,snap in plan.snapshots.items():snap.check(p)
         plan.consumed=True
         try:

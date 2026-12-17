@@ -52,7 +52,7 @@ class ActivityTests(unittest.TestCase):
  def test_real_ui_selection_and_export(self):
   with tempfile.TemporaryDirectory() as td:
    repo=Repository(td);p=repo.path_for('JH1HST','','2026-09-12');sess=repo.open(p);sess.append(self.q());raw=p.read_bytes()
-   w=ActivityDialog(repo,'JH1HST');w.kind.setCurrentIndex(5);w.sent.setText('12HW');w.extract();self.assertEqual(len(w.rows),1,w.status.text())
+   w=ActivityDialog(repo,'JH1HST');w.kind.setCurrentIndex(w.kind.findData('welcome'));w.sent.setText('12HW');w.extract();self.assertEqual(len(w.rows),1,w.status.text())
    self.assertEqual(w.selected()[0]['received'],'93HC')
    for k,v in dict(name='試験',address='埼玉',signature='試験',email='test@example.com').items():w.info[k].setText(v)
    w.oath.setChecked(True);data,ext=w.output_data();self.assertEqual(ext,'.txt');self.assertIn('58 93HC',data.decode('cp932'));self.assertIn('59 12HW',data.decode('cp932'));self.assertEqual(raw,p.read_bytes())

@@ -160,7 +160,11 @@ def convert(data,kind,own,override=False,country_data=None,location_data=None):
                     if hint:
                         his=hint['country']
                         notices.append(Issue(number,'QTHが空欄のため参照DBの国名候補を補完します。交信当時の運用地を確認してください。',his))
-            if grid and grid.casefold() not in his.casefold().split():his=(his+' '+grid).strip()
+            if grid:
+                # Keep the country last even when QTH already contains the locator.
+                if grid.casefold() in his.casefold().split():
+                    his=' '.join(part for part in his.split() if part.casefold()!=grid.casefold())
+                his=(grid+' '+his).strip()
             my=get('APP_PSLOG_MY_QTH') or get('MY_CITY_INTL') or get('MY_CITY')
             if not my:my=get('MY_GRIDSQUARE')
             sent=get('RST_SENT');received=get('RST_RCVD')

@@ -11,7 +11,7 @@ import uuid
 from eqsl_client import download, download_outbox, upload_one
 from eqsl_receipts import card_identity, inbox_records, outbox_records, mode_key, local_mode_key, valid_rst
 from exporting import adif_fields
-from qsl_batch import commit, report_paths, scope_files, BatchFailure
+from qsl_batch import commit, report_paths, BatchFailure
 from storage import Snapshot, StorageError, replace_bytes, VERSION
 
 
@@ -68,7 +68,11 @@ def preview_replies(plan,nickname):
             raise StorageError('同じ交信の重複選択、または既に返信済みの候補があります。')
         seen.add(key)
         cards.add(e.card_key)
-        jobs.append((e,h,reply_adif(plan.own,e,h,nickname)))
+        if not plan.permits(h):
+            raise StorageError('元ログの自局が照合範囲と異なります。')
+        if jobs and h.own != jobs[0][1].own:
+            raise StorageError('返信元が複数あります。元ログの自局ごとに分けて選択してください。')
+        jobs.append((e,h,reply_adif(h.own,e,h,nickname)))
     if not jobs or plan.consumed:
         raise StorageError('返信する交信を選択してください。')
     return jobs
@@ -103,18 +107,21 @@ def save_reply_adif(repo,plan,nickname):
     return path
 
 
-def send_replies(repo,plan,password,nickname,cancelled,progress,*,interval=2):
+def send_replies(repo,plan,password,nickname,cancelled,progress,*,interval=2,account=None):
     if not password:
         raise StorageError('eQSL.ccのパスワードを入力してください。')
     jobs=preview_replies(plan,nickname)
+    sender=jobs[0][1].own
+    if sender!=(account or plan.own):
+        raise StorageError(f'返信元 {sender} のアカウントを確認してください。')
     folder=repo.root/'reports'
     path=report_file(folder,'reply')
     plan.snapshot.check(plan.source)
-    if scope_files(repo,plan.own)!=sorted(plan.snapshots):
+    if plan.watched_files(repo)!=sorted(plan.snapshots):
         raise StorageError('ログ構成が変わりました。再照合してください。')
     for p,s in plan.snapshots.items():
         s.check(p)
-    lines=[f'eQSL.cc 返信結果　自局 {plan.own}',f'受信ADIF: {plan.source}']
+    lines=[f'eQSL.cc 返信結果　自局 {sender} ／ 受信 {plan.own}',f'受信ADIF: {plan.source}']
     accepted=[]
     counts=Counter()
     last=None
@@ -141,12 +148,12 @@ def send_replies(repo,plan,password,nickname,cancelled,progress,*,interval=2):
                         guard.unlink()
                     else:
                         last=time.monotonic()
-                        state,note=upload_one(plan.own,password,data)
+                        state,note=upload_one(sender,password,data)
                         if state in ('failed','account','offline'):
                             guard.unlink()
                         if state=='ok':
                             accepted.append(replace(entry,reply_hit=None,server_confirmed=True,
-                                reason='eQSL.ccへの返信成功',selected=[hit],pick=None,reply_confirmed=None))
+                                reason='eQSL.ccへの返信成功',selected=[hit],pick=None,reply_confirmed=(hit.path,hit.line)))
                         if state in ('account','unknown','offline'):
                             stop=True
             except (StorageError,OSError) as exc:
@@ -231,21 +238,21 @@ def verify_archive(repo,plan,password,nickname,cancelled,*,detail=None):
 
 
 
-def check_outbox(repo, plan, password, nickname, cancelled, hit):
+def check_outbox(repo, plan, password, nickname, cancelled, hit, *, account=None):
     """Read one UTC day. Never upload or edit a log when checking transport failures."""
     folder=repo.root/'reports'
     marker=Snapshot.read(guard_path(folder,hit))
-    if marker.data is None or hit.own!=plan.own or not any(hit in e.candidates for e in plan.entries):
+    if marker.data is None or not plan.permits(hit) or hit.own!=(account or plan.own) or not any(hit in e.candidates for e in plan.entries):
         raise StorageError('送信履歴が変わりました。再照合してください。')
     plan.snapshot.check(plan.source)
     hit.snapshot.check(hit.path)
     q=hit.qso
-    fields=adif_fields(plan.own,q,set(),remark_mapping={})
+    fields=adif_fields(hit.own,q,set(),remark_mapping={})
     utc=datetime.strptime(fields['QSO_DATE']+fields['TIME_ON'],'%Y%m%d%H%M%S')
-    data=download_outbox(plan.own,password,nickname,utc,cancelled)
+    data=download_outbox(hit.own,password,nickname,utc,cancelled)
     if cancelled():
         raise StorageError('照合を中止しました。')
-    rows=outbox_records(data,plan.own) if data is not None else []
+    rows=outbox_records(data,hit.own) if data is not None else []
     exact=0
     same=[]
     for row in rows:
@@ -256,12 +263,12 @@ def check_outbox(repo, plan, password, nickname, cancelled, hit):
         tm=row.get('TIME_ON','').strip()
         if (row.get('QSO_DATE')==fields['QSO_DATE'] and tm in (fields['TIME_ON'],fields['TIME_ON'][:4])
                 and row.get('BAND','').lower()==fields['BAND'].lower() and mode==local_mode_key(q.mode)
-                and row.get('STATION_CALLSIGN',plan.own).upper()==plan.own
+                and row.get('STATION_CALLSIGN',hit.own).upper()==hit.own
                 and row.get('QSL_SENT','').upper()=='Y' and row.get('QSL_SENT_VIA','').upper()=='E'
                 and not row.get('PROP_MODE') and not row.get('SAT_NAME')
                 and row.get('RST_SENT',q.sent).strip()==q.sent.strip()):
             exact+=1
-    label=f'{plan.own} → {q.call}　{utc:%Y-%m-%d %H:%M} UTC　{q.band} MHz / {q.mode}'
+    label=f'{hit.own} → {q.call}　{utc:%Y-%m-%d %H:%M} UTC　{q.band} MHz / {q.mode}'
     if exact==1:
         state='found'
         note='OutBoxに送信記録があります。再送せず、該当行の「反映」を選んでください。'

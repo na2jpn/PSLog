@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QPushButt
 from window_geometry import SafeDialog
 from window_tint import apply_window_tint
 from locations import load,qth_for_row
-from his_qth_batch import request_location,location_from_response,location_url,DOMESTIC
+from his_qth_batch import request_location,location_options,location_url,DOMESTIC
 
 class MicWorker(QThread):
  completed=Signal(object);failed=Signal(str)
@@ -41,7 +41,20 @@ class MicLookupDialog(SafeDialog):
   else:status='通信成功'
   text=[]
   try:
-   row=location_from_response(data,self.call.text(),load(self.repo.root));text=['所在地: '+row['name'],'PSLog表記: '+qth_for_row(row),'JCC/JCG: '+row['source_code']];status+='／所在地判定成功'
+   call=self.call.text().strip().upper()
+   options=location_options(data,call,load(self.repo.root),all_licenses=True)
+   updated=(data.get('musenInformation') or {}).get('lastUpdateDate') or '未取得'
+   text=[f'コールサイン：{call}　免許 {len(options)}件　DB更新日：{updated}']
+   for i,option in enumerate(options,1):
+    row=option['row']
+    text.extend(['',f"【{i}】{call}　{option['state']}",
+      "免許年月日："+(option['license_start'] or '未取得')+"　有効期限："+(option['license_end'] or '未取得'),
+      "所在地: "+(option['address'] or '未取得')])
+    if row:
+     text.extend(['PSLog表記: '+qth_for_row(row),'JCC/JCG: '+row['source_code']])
+    else:text.append(option['error'])
+   mapped=sum(o['row'] is not None for o in options)
+   status+=f'／一致する免許 {len(options)}件／所在地判定成功 {mapped}件' if mapped else f'／一致する免許 {len(options)}件／所在地判定未確定'
   except Exception as e:status+='／所在地判定未確定';text=['所在地判定: '+str(e)]
   self.status.setText(status);self.detail.setPlainText('\n'.join(text)+'\n\n取得したAPI応答（局情報・所在地候補）:\n'+json.dumps(data,ensure_ascii=False,indent=2))
  def failed(self,message):self.progress_timer.stop();self.status.setText('取得失敗（詳細を確認してください）');self.detail.setPlainText(message)

@@ -26,6 +26,27 @@ from storage import Snapshot, StorageError, ExternalChange, InvalidLog, replace_
 MAX_ADIF_BYTES = 32*1024*1024
 
 
+def fallback_call(own):
+    match = re.fullmatch(r'([A-Z0-9]+)/(?:[0-9]|P)', own.strip().upper())
+    return match[1] if match else ''
+
+
+@dataclass
+class ReceiptPlan(Plan):
+    base: str = ''
+
+    def watched_files(self, repo):
+        from search import file_identity
+        if not self.base:
+            return super().watched_files(repo)
+        return [p for p in scope_files(repo, self.base)
+                if file_identity(p)[1] in (self.own, self.base)]
+
+    def permits(self, hit):
+        return hit.path in self.snapshots and (hit.own == self.own or
+            (self.base and self.base == fallback_call(self.own) and hit.own == self.base))
+
+
 @dataclass
 class ReceiptEntry(Entry):
     band: str = ''
@@ -41,6 +62,7 @@ class ReceiptEntry(Entry):
     reply_hit: object = None
     card_key: tuple = ()
     prop_mode: str = ''
+    inbox_own: str = ''
 
 
     @property
@@ -52,7 +74,8 @@ class ReceiptEntry(Entry):
         return int((when-self.stamp).total_seconds()/60)
 
     def auto_selectable(self):
-        return (len(self.candidates) == 1 and not self.needs_reply(self.candidates[0])
+        return (len(self.candidates) == 1 and self.candidates[0].own == self.inbox_own
+                and not self.needs_reply(self.candidates[0])
                 and abs(self.minutes(self.candidates[0])) <= 5)
 
     def suggest_archive(self):
@@ -69,7 +92,7 @@ class ReceiptEntry(Entry):
         return super().unselected_state()
 
     def needs_reply(self, hit):
-        return self.outbox_confirmed != (hit.path, hit.line) and not self.server_confirmed and not (tokens(hit.qso.remarks) & {'eqsl', 'eqsl.r'})
+        return self.outbox_confirmed != (hit.path, hit.line) and not (self.server_confirmed and hit.own == self.inbox_own) and not (tokens(hit.qso.remarks) & {'eqsl', 'eqsl.r'})
 
     def can_apply(self, hit):
         return not self.needs_reply(hit) or (
@@ -239,7 +262,7 @@ def local_mode_key(mode):
     return mode.strip().upper(), ''
 
 
-def prepare(repo, source, own, start='', end=''):
+def prepare(repo, source, own, start='', end='', *, include_base=False):
     own = validate_station(own, '')
     lo, hi = limits(start, end)
     source = Path(source).resolve()
@@ -251,14 +274,18 @@ def prepare(repo, source, own, start='', end=''):
     if snapshot.data is None:
         raise StorageError('受信ADIFが見つかりません。')
     records = inbox_records(snapshot.data, own)
-    # Guard all paths the common receipt writer watches, but match the exact
-    # selected station only. JH1HST and JH1HST/1 are never silently combined.
-    snapshots = {path: Snapshot.read(path) for path in scope_files(repo, own)}
-    results = search(repo, Criteria(own, portable=False))
-    if results.problems:
-        raise StorageError('対象ログに読めない行があります。\n' + '\n'.join(results.problems))
+    base = fallback_call(own) if include_base else ''
+    plan = ReceiptPlan(source, snapshot, own, 'UTC', 'eQSL.R', 'utf-8-sig', [], {}, base=base)
+    snapshots = plan.snapshots
+    snapshots.update({path: Snapshot.read(path) for path in plan.watched_files(repo)})
+    hits = []
+    for station in ([own, base] if base else [own]):
+        results = search(repo, Criteria(station, portable=False))
+        if results.problems:
+            raise StorageError('対象ログに読めない行があります。\n' + '\n'.join(results.problems))
+        hits.extend(results.hits)
     index = {}
-    for hit in results.hits:
+    for hit in hits:
         if hit.snapshot != snapshots.get(hit.path):
             raise ExternalChange('照合中にログが変更されました。再照合してください。')
         band = BANDS.get(hit.qso.band, '')
@@ -277,7 +304,7 @@ def prepare(repo, source, own, start='', end=''):
         mode = fields.get('MODE', '').strip().upper()
         submode = fields.get('SUBMODE', '').strip().upper()
         row = ReceiptEntry(number, f'{call} {date} {time} {band} {mode}/{submode}'.rstrip('/'),
-                           call=call, band=band, mode=submode or mode,
+                           call=call, band=band, mode=submode or mode, inbox_own=own,
                            server_confirmed=fields.get('EQSL_AG','').strip().upper() in ('Y','N'),
                            card_key=card_identity(fields), prop_mode=fields.get('PROP_MODE','').strip().upper(),
                            ag=fields.get('EQSL_AG', fields.get('APP_EQSL_AG', '')).strip().upper())
@@ -295,7 +322,7 @@ def prepare(repo, source, own, start='', end=''):
             if band not in set(BANDS.values()):
                 raise ValueError('BANDが未対応または空欄です。')
             station = fields.get('STATION_CALLSIGN', '').strip().upper()
-            if station and station != own:
+            if station and station not in (own, base):
                 raise ValueError('レコードの自局が指定自局と異なります。')
             for status in ('QSL_SENT', 'EQSL_QSL_RCVD'):
                 if status in fields and fields[status].strip().upper() != 'Y':
@@ -309,6 +336,7 @@ def prepare(repo, source, own, start='', end=''):
             left = bisect_left(times, row.stamp-timedelta(minutes=10))
             right = bisect_right(times, row.stamp+timedelta(minutes=10))
             row.candidates = [hit for _, hit in values[left:right]]
+            row.candidates.sort(key=lambda h: (h.own != own, abs(row.minutes(h))))
             if row.auto_selectable():
                 row.pick = 0
                 row.selected = [row.candidates[0]]
@@ -323,9 +351,12 @@ def prepare(repo, source, own, start='', end=''):
                 row.reason = f'複数候補：{len(row.candidates)}件。反映する1件を選択してください。'
             else:
                 row.reason = '±10分以内に該当QSOなし。「既読」でArchiveへ移動できます。返信・ログ登録はしません。'
-            if row.server_confirmed and row.candidates:
+            if any(h.own != own for h in row.candidates):
+                row.reason += f' 移動表記違い：受信 {own} ／ 元ログ {base}。内容を確認して選択してください。'
+            if row.server_confirmed and any(h.own == own for h in row.candidates):
                 row.reason += ' eQSL.ccで双方の記録を確認済み。'
         except (ValueError, OverflowError) as ex:
             row.stamp = None
             row.reason = str(ex)
-    return Plan(source, snapshot, own, 'UTC', 'eQSL.R', 'utf-8-sig', entries, snapshots)
+    plan.entries = entries
+    return plan

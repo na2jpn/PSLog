@@ -33,7 +33,7 @@ class ExportDialog(QDialog):
 
     def _build_source_page(self,own):
         page=QWidget();layout=QVBoxLayout(page);self.stack.addWidget(page)
-        note=QLabel('出力するログと基本条件を設定してください。設定後［次へ］で、出力項目の対応を確認します。');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('出力するログと基本条件を設定してください。設定後［次へ］で、出力項目の対応を確認します。');note.setWordWrap(True);note.setVisible(not self.imported_hits);layout.addWidget(note)
         self.source_note=QLabel();self.source_note.setWordWrap(True);self.source_note.hide();layout.addWidget(self.source_note)
         row=QHBoxLayout();row.addWidget(QLabel('自局コール'));self.own=QComboBox();self.own.addItems(station_call_candidates(self.repo,own));self.own.setToolTip('PSLogのログファイル名から抽出した自局コールです。/1・/P 等は候補名から除きます。');row.addWidget(self.own,1);layout.addLayout(row)
         self.logs=QListWidget();layout.addWidget(self.logs,1)
@@ -41,7 +41,7 @@ class ExportDialog(QDialog):
         form=QFormLayout();layout.addLayout(form)
         self.format=QComboBox();self.format.addItems(['ADIF（.adi / ASCII）','ADIF（.adx / 日本語対応）','HAMLOG CSV（CP932）']);form.addRow('出力形式',self.format)
         self.start=QLineEdit();self.start.setPlaceholderText('YYYYMMDDhhmmss・先頭だけでも可（空欄は制限なし）');self.end=QLineEdit();self.end.setPlaceholderText('YYYYMMDDhhmmss・先頭だけでも可（空欄は制限なし）');form.addRow('開始（JST）',self.start);form.addRow('終了（JST・含む）',self.end)
-        period_note=QLabel('空欄は制限なし。開始は指定期間の先頭、終了は指定期間の末尾として扱います。例：終了 20260917 → 2026/09/17 23:59:59');period_note.setWordWrap(True);form.addRow(period_note)
+        period_note=QLabel('空欄は制限なし。開始は指定期間の先頭、終了は指定期間の末尾として扱います。例：終了 20260917 → 2026/09/17 23:59:59');period_note.setVisible(not self.imported_hits);period_note.setWordWrap(True);form.addRow(period_note)
         self.latest=QCheckBox('最新N件に絞る');self.number=QSpinBox();self.number.setRange(1,2147483647);self.number.setValue(100);form.addRow(self.latest,self.number)
         default_folder=getattr(self.repo,'export_output',self.repo.root/'output'/'export')
         try:default_folder.mkdir(parents=True,exist_ok=True)
@@ -58,7 +58,7 @@ class ExportDialog(QDialog):
 
     def _build_confirm_page(self):
         page=QWidget();layout=QVBoxLayout(page);self.stack.addWidget(page)
-        note=QLabel('出力内容を確認してください。問題なければ［ファイルへ出力］を押します。');note.setWordWrap(True);layout.addWidget(note)
+        note=QLabel('出力内容を確認してください。問題なければ［ファイルへ出力］を押します。');note.setWordWrap(True);note.setVisible(not self.imported_hits);layout.addWidget(note)
         self.details=QTextEdit();self.details.setReadOnly(True);layout.addWidget(self.details,1)
 
     def show_page(self,index):
@@ -73,7 +73,20 @@ class ExportDialog(QDialog):
         if hasattr(self,'details'):self.details.setPlainText('条件または出力項目を変更しました。［次へ］で内容を再確認してください。')
 
     def _use_search_hits(self):
-        self.source_note.setText(f'ログ検索・編集でチェックした {len(self.imported_hits):,}交信をそのまま使用します。\n検索結果一覧でチェック済みの交信だけが対象です。');self.source_note.show()
+        n=len(self.imported_hits)
+        self.source_note.setText(f'<b>ログ検索結果を使用しています　｜　出力対象：{n:,}件</b><br>'
+            '検索条件で絞り込み、チェックした交信だけを出力します。<br>'
+            'ログファイル・開始日時・終了日時の再指定は不要です。対象を変更する場合はログ検索画面に戻ってください。<br><br>'
+            '出力形式と保存先を確認し、［次へ］を押してください。')
+        self.source_note.setStyleSheet('background:#e5f3ff;color:#104574;border:1px solid #94bcdc;padding:18px;font-size:15px;')
+        self.source_note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.source_note.show()
+        self.stack.widget(0).layout().setStretchFactor(self.source_note,1)
+        for widget in (self.logs,self.check_all_button,self.uncheck_all_button):widget.hide()
+        for widget in (self.start,self.end):
+            widget.setPlaceholderText('ログ検索の条件を適用済み')
+        for widget in (self.start,self.end,self.own,self.number,self.latest):
+            widget.setStyleSheet('background:#e8e8e8;color:#686868;')
         for widget in (self.own,self.logs,self.check_all_button,self.uncheck_all_button,self.start,self.end,self.latest,self.number):widget.setEnabled(False)
         self.status.setText(f'検索結果 {len(self.imported_hits):,}交信を使用します。出力形式と保存先を確認して［次へ］へ進んでください。')
 

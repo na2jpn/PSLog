@@ -8,6 +8,7 @@ from remarks_sections import primary
 from activity_values import band_value,mode_group,norm
 PARTIES={
  'nyp':('QSO パーティ NYP（JARL）','2027','202701020900','202701072100'),
+ 'nyp_activity':('100周年記念アクティビティコンテスト（NYP）','2027','202701020900','202701072100'),
  'hamtte_spring':('JARD HAMtte交信パーティー 春','2025','202505030000','202505182359'),
  'hamtte_summer':('JARD HAMtte交信パーティー 夏','2025','202508090000','202508242359'),
  'hamtte_winter':('JARD HAMtte交信パーティー 冬','2025','202501110000','202501262359'),
@@ -24,7 +25,7 @@ def member(text):
  return bool(re.search(r'(?<![A-Z])(?:HMT|HAMUTTE|HAMTTE)(?![A-Z])|はむっ?て',s))
 def exchange(kind,text,rst='',marker=''):
  s=cleaned(text,marker)
- if kind=='nyp':return s
+ if kind in ('nyp','nyp_activity'):return s
  if kind.startswith('hamtte') and member(s):return 'HMT'
  if kind=='jag_warc':return 'M' if re.search(r'(?<![A-Z])(?:\d{2,3})?M(?![A-Z])',norm(s)) else ''
  pattern=r'(?<![\w])(?:\d{2,3})?\d{2}(?:HN|HC|HW|N|C|W)(?!\w)' if kind=='welcome' else r'(?<![\w])\d{2,5}(?!\w)'
@@ -37,6 +38,11 @@ def exchange(kind,text,rst='',marker=''):
  return found[0] if len(found)==1 else ''
 def report(rst,ex):return (rst+' '+ex).strip()
 def stats(kind,rows,own_exchange=''):
+ if kind in ('nyp','nyp_activity') and all('time' in r and 'rst_sent' in r and 'rst_received' in r for r in rows):
+  from nyp import Count
+  counts=Count(rows)
+  return dict(rows=len(rows),units=len(counts.calls) if kind=='nyp' else len(counts.keys),
+              members=0,warnings=counts.errors,by_mode=dict(counts.counts))
  # rows are explicitly selected working dictionaries; warnings never remove them.
  seen=set();members=set();notes=[]
  for r in rows:
@@ -54,6 +60,12 @@ def stats(kind,rows,own_exchange=''):
  return {'rows':len(rows),'units':len(seen),'members':len(members),'warnings':notes}
 def jarl_text(kind,rows,info):
  if not rows:raise ValueError('提出対象を選択してください。')
+ if kind=='nyp_activity':raise ValueError('100周年はログ提出ではなくWebで局数を申告します。')
+ if kind=='nyp':
+  if not re.fullmatch(r'[^@\s]+@[^@\s]+',info.get('email','').strip()):raise ValueError('電子ログ用のメールアドレスを入力してください。')
+  if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',info.get('power','').strip()) or float(info['power'])<=0:raise ValueError('最大電力をW単位の数値で入力してください。')
+  if any(r.get('own',info.get('own'))!=info.get('own') for r in rows):raise ValueError('提出コールと元ログの自局が異なります。')
+  rows=sorted(rows,key=lambda r:(r['date'],r['time']))
  def clean(s):
   if any(c in str(s) for c in '<>\r\n\t'):raise ValueError('提出欄に改行・タブ・山括弧は使えません。')
   return str(s)
@@ -69,12 +81,12 @@ def jarl_text(kind,rows,info):
  if kind=='jag_warc':comments+=' 部門：'+info.get('categoryname','')+' '+info.get('sticker','ステッカー不要')
  title=info.get('title',PARTIES[kind][0]).replace('100周年/','')
  lines=['<SUMMARYSHEET VERSION='+version+'>',tag('CONTESTNAME',title),tag('CATEGORYCODE',cat)]
- if version=='R1.0':lines.append(tag('CATEGORYNAME',info.get('categoryname','')))
+ if version=='R1.0':lines.append(tag('CATEGORYNAME','アマチュア局' if kind=='nyp' else info.get('categoryname','')))
  for k,v in [('CALLSIGN',info['own']),('NAME',info['name']),('ADDRESS',info['address']),('EMAIL',info.get('email','')),('TEL',info.get('tel','')),('POWER',info.get('power','')),('OPPLACE',info.get('opplace','')),('COMMENTS',comments)]:lines.append(tag(k,v))
  if version=='R1.0':
   for b,n in Counter(r['band'] for r in rows).items():lines.append('<SCORE BAND='+clean(b)+'MHz>'+str(n)+',,</SCORE>')
   lines.append('<SCORE BAND=TOTAL>'+str(len(rows))+',,</SCORE>')
- lines += [tag('TOTALSCORE',''),tag('OATH','申請内容と交信記録が事実と相違ないことを誓います。'),tag('DATE',date.today().isoformat()),tag('SIGNATURE',info['signature']),'</SUMMARYSHEET>','<LOGSHEET TYPE="PSLog">','DATE(JST)\tTIME\tBAND\tMODE\tCALLSIGN\tSENT\tRCVD']
+ lines += [tag('TOTALSCORE','0' if kind=='nyp' else ''),tag('OATH','申請内容と交信記録が事実と相違ないことを誓います。'),tag('DATE',date.today().isoformat()),tag('SIGNATURE',info['signature']),'</SUMMARYSHEET>','<LOGSHEET TYPE="PSLog">','DATE(JST)\tTIME\tBAND\tMODE\tCALLSIGN\tSENT\tRCVD']
  for r in rows:lines.append('\t'.join(clean(v) for v in [r['date'],r['time'],r['band'],r['mode'],r['call'],report(r['rst_sent'],r['sent']),report(r['rst_received'],r['received'])]))
  return '\r\n'.join(lines+['</LOGSHEET>',''])
 def xlsx_bytes(sheets):

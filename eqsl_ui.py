@@ -25,7 +25,7 @@ from eqsl_actions import (archive_label, archive_worklist, describe, guard_path,
                           preview_replies, reply_block, release_unknown, uncertain_report, save_reply_adif)
 from eqsl_display import MAX_CARDS
 from eqsl_results import ActionWorker, result_window
-from eqsl_receipts import valid_rst
+from eqsl_receipts import valid_rst, fallback_call
 from eqsl_receipts import prepare, limits, no_log_report
 from qsl_batch import decisions, set_selected, commit, BatchFailure, report_paths
 from qsl_marks import change
@@ -88,6 +88,10 @@ class EQSLDialog(SafeDialog):
         self.own.addItems(sorted(calls))
         self.own.setCurrentText(own.upper())
         form.addRow('自局（eQSLアカウント）', self.own)
+        self.include_base=QCheckBox('移動表記を除いた自局コールサインのログとも照合する')
+        self.include_base.setToolTip('例：JH1HST/1 宛のカードを JH1HST のログとも照合。移動表記の違う候補は手動で選択します。')
+        form.addRow('照合対象',self.include_base)
+        self.include_base.setEnabled(bool(fallback_call(self.own.currentText())))
         account = QWidget()
         account_layout = QGridLayout(account)
         account_layout.setContentsMargins(0, 0, 0, 0)
@@ -206,6 +210,8 @@ class EQSLDialog(SafeDialog):
         box.addLayout(actions)
         for field in (self.source, self.start, self.end):
             field.textChanged.connect(self.invalidate)
+        self.include_base.toggled.connect(self.invalidate)
+        self.own.currentTextChanged.connect(self._station_changed)
         self.own.currentTextChanged.connect(self.invalidate)
         self.own.currentTextChanged.connect(self._restore_password)
         self.nickname.textChanged.connect(self.invalidate)
@@ -300,6 +306,10 @@ class EQSLDialog(SafeDialog):
         self.status.setStyleSheet('color:#b00000' if error else 'color:#16713a')
         self.status.setText(text)
 
+    def _station_changed(self, own):
+        self.include_base.setChecked(False)
+        self.include_base.setEnabled(bool(fallback_call(own)))
+
     def invalidate(self):
         self.plan = None
         self.status.clear()
@@ -316,6 +326,7 @@ class EQSLDialog(SafeDialog):
         for widget in (self.own, self.password, self.remember, self.nickname, self.inbox_only, self.start, self.end,
                        self.source, self.browse_button, self.read_button):
             widget.setEnabled(not value)
+        self.include_base.setEnabled(not value and bool(fallback_call(self.own.currentText())))
         self.inbox_button.setEnabled(not value)
         self.table.setEnabled(not value)
         self.stop_button.setVisible(value)
@@ -398,7 +409,7 @@ class EQSLDialog(SafeDialog):
         self.plan = None
         try:
             self.plan = prepare(self.repo, self.source.text(), self.own.currentText(),
-                                self.start.text(), self.end.text())
+                                self.start.text(), self.end.text(), include_base=self.include_base.isChecked())
             self.blocked = {identity(h) for e in self.plan.entries for h in e.candidates
                             if e.needs_reply(h) and guard_path(self.repo.root/'reports',h).exists()}
             if self.blocked:
@@ -415,6 +426,8 @@ class EQSLDialog(SafeDialog):
         self.table.setRowCount(0)
         self.row_map = []
         entries=self.plan.entries if self.plan else []
+        if self.plan and self.plan.base:
+            self.table.setColumnWidth(1,max(self.table.columnWidth(1),self.table.fontMetrics().horizontalAdvance('移動表記違い・時刻差・要確認')+20))
         planned = decisions(self.plan) if self.plan else []
         by_entry = {row['entry'].number: row for row in planned}
         pending = sum(row['state'] == '更新予定' for row in planned)
@@ -473,6 +486,9 @@ class EQSLDialog(SafeDialog):
                     if not sending and (not needs or valid_rst(hit.qso.sent)) and key not in queued:
                         checkbox(0,selected,'送信済みの交信をログに反映します。送信は行いません。')
                     reason=f'時刻差 {entry.minutes(hit):+d}分。'+reason
+                    if hit.own!=self.plan.own:
+                        state='移動表記違い・'+state
+                        reason=f'受信 {self.plan.own} ／ 元ログ・返信元 {hit.own}。'+reason
                 if not self.table.item(row_index,0):
                     item=QTableWidgetItem()
                     item.setFlags(Qt.NoItemFlags)
@@ -524,6 +540,14 @@ class EQSLDialog(SafeDialog):
             return
         entry,hit=self.row_map[item.row()]
         on=item.checkState()==Qt.Checked
+        if on and item.column() in (0,3) and hit and hit.own!=self.plan.own:
+            question=(f'移動表記違い：受信 {self.plan.own} ／ 元ログ {hit.own}\n'
+                      f'{describe(entry,hit)}\n時刻差 {entry.minutes(hit):+d}分\n'
+                      f'この交信を選びますか？ 返信する場合は {hit.own} から送ります。')
+            if QMessageBox.question(self,'元ログの自局を確認',question,
+                                    QMessageBox.Yes | QMessageBox.No,QMessageBox.No)!=QMessageBox.Yes:
+                self.render()
+                return
         if item.column()==2:
             entry.archive_selected=on and not entry.archive_verified
             entry.archive_manual=True
@@ -582,13 +606,30 @@ class EQSLDialog(SafeDialog):
             self.worker.requestInterruption()
             self.show_status('中止中です。通信中の交信は応答を確認してから終了します。')
 
-    def _start(self,operation,hit=None):
+    def _sender_fields(self,dialog,account):
+        form=QFormLayout()
+        nick=QLineEdit();nick.setPlaceholderText('複数QTHの場合は指定')
+        pw=QLineEdit();pw.setEchoMode(QLineEdit.Password)
+        def load():
+            pw.clear()
+            if credentials.AVAILABLE:
+                try:pw.setText(credentials.read(credentials.target(account,nick.text())) or '')
+                except (OSError,ValueError):pass
+        nick.textChanged.connect(load);load()
+        form.addRow(account+' のQTH Nickname',nick)
+        form.addRow(account+' のパスワード',pw)
+        dialog.layout().insertLayout(1,form)
+        return nick,pw
+
+    def _start(self,operation,hit=None,*,sender=None):
         if self.busy() or not self.plan or self.plan.consumed:
             return
-        if not self.password.text():
-            self.show_status('eQSL.ccのパスワードを入力してください。',True)
+        account,nickname,password=sender or (self.plan.own,self.nickname.text(),self.password.text())
+        if not password:
+            self.show_status(account+' のパスワードを入力してください。',True)
             return
-        self.worker=ActionWorker(operation,self.repo,self.plan,self.password.text(),self.nickname.text(),self)
+        self.worker=ActionWorker(operation,self.repo,self.plan,password,nickname,self)
+        self.worker.account=account
         self.worker.hit=hit
         self.pictures=[]
         self.worker.picture.connect(self._picture)
@@ -613,17 +654,22 @@ class EQSLDialog(SafeDialog):
         if self.busy() or not self.plan:
             return
         try:
-            jobs=preview_replies(self.plan,self.nickname.text())
+            jobs=preview_replies(self.plan,'')
         except (StorageError,ValueError) as exc:
             self.show_status(str(exc),True)
             return
-        summary=(f'自局：{self.plan.own}　QTH：{self.nickname.text().strip() or "交信日で判定"}\n'
+        sender=jobs[0][1].own
+        cross=sender!=self.plan.own
+        heading=(f'受信：{self.plan.own}　返信元：{sender}（元ログ）' if cross else
+                 f'自局：{sender}　QTH：{self.nickname.text().strip() or "交信日で判定"}')
+        summary=(heading+'\n'
                  f'次の{len(jobs)}交信をeQSL.ccに送信し、成功した行だけ eQSL.R を反映します。')
         dialog,actions=result_window(self,'返信内容の確認',summary,
             text='\n'.join(describe(e,h)+f'　時刻差 {e.minutes(h):+d}分' for e,h,_ in jobs))
+        nick,pw=self._sender_fields(dialog,sender) if cross else (self.nickname,self.password)
         def export_only():
             try:
-                path=save_reply_adif(self.repo,self.plan,self.nickname.text())
+                path=save_reply_adif(self.repo,self.plan,nick.text())
             except (OSError,StorageError,ValueError) as ex:
                 QMessageBox.warning(dialog,'返信用ADIF',str(ex))
                 return
@@ -631,11 +677,12 @@ class EQSLDialog(SafeDialog):
             self.show_status(f'返信用ADIF保存（未送信・ログ変更なし）：{path}')
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(path.parent)))
         submit=button(f'{len(jobs)}件を送信する',dialog.accept)
-        submit.setEnabled(bool(self.password.text()))
+        submit.setEnabled(bool(pw.text()))
+        if cross:pw.textChanged.connect(lambda text:submit.setEnabled(bool(text)))
         submit.setToolTip('直接送信にはパスワードが必要です。')
         actions.insertWidget(0,submit)
         actions.insertWidget(1,button('送信せず返信用ADIFを保存',export_only))
-        dialog.accepted.connect(lambda:self._start('reply'))
+        dialog.accepted.connect(lambda:self._start('reply',sender=(sender,nick.text(),pw.text())))
         dialog.open()
 
     def _archive_key(self,entry):
@@ -723,7 +770,14 @@ class EQSLDialog(SafeDialog):
         elif not current or identity(current) not in choices:
             self.show_status('送信結果未確認の交信を1行選択し、「OutBox照合」を押してください。',True)
             return
-        self._start('outbox',current)
+        if current.own==self.plan.own:
+            self._start('outbox',current)
+            return
+        dialog,actions=result_window(self,'返信元のOutBox照合',f'返信元 {current.own} の送信履歴を確認します。',text=current.path.name)
+        nick,pw=self._sender_fields(dialog,current.own)
+        actions.insertWidget(0,button('OutBox照合',dialog.accept))
+        dialog.accepted.connect(lambda:self._start('outbox',current,sender=(current.own,nick.text(),pw.text())))
+        dialog.open()
 
     def _outbox_result(self,worker):
         state,summary,path,marker=worker.result

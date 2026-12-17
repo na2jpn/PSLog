@@ -1,4 +1,4 @@
-# PSLog 1.27
+# PSLog 1.28
 
 Windows版では、eQSL.ccの「選択をArchiveへ」にPCの[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)を使用します。[WebView2Loaderのライセンス](vendor/webview2/LICENSE.txt)・[通知事項](vendor/webview2/NOTICE.txt)
 
@@ -25,6 +25,15 @@ PSLog本体は **GNU GPL v3以降（GPL-3.0-or-later）** で提供します。�
 PSLog is free software licensed under **GPL-3.0-or-later**. Third-party components and reference materials retain their respective licenses and notices. The common license does not relicense third-party works.
 
 Windows配布ZIPにもライセンスを同梱します。Python、PySide6/Qt、PyInstaller、xlrd、pyserial、CTY等の第三者コンポーネント・参照資料の条件は個別に適用されます。
+
+## Ver1.28 の変更
+
+- ADIF取込時、相手のグリッドロケーターをHis QTHの先頭に配置します（例：PM95 Japan）。
+- コンテストタブに「NYP 2027」を追加しました。名前を交換しながら、異なる交信局数と100周年のモード別交信数を確認できます。
+- QSOパーティ提出ログ作成で、第80回QSOパーティの電子ログ作成と100周年記念アクティビティコンテストのWeb申告用集計を選べます。
+- ログ検索からエクスポートする際、チェックした交信の件数と対象の変更方法を画面上部に表示します。
+- 総務省DB参照で、免許ごとの所在地・免許年月日・有効期限とDB更新日を確認できます。
+- eQSL.cc受領確認で、移動表記を除いた自局のログも照合対象にできます。移動表記が異なる交信は、元ログを確認して選択できます。
 
 ## Ver1.27 の変更
 
