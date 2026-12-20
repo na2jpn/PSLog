@@ -14,7 +14,7 @@ def sent_from_rmks2(remarks):
     frequency=r'(?:[0-9]+(?:\.[0-9]+)?\s*(?:MHz|GHz|kHz)|[0-9]+\.[0-9]+)'
     return re.sub(r'(?:^|\s)'+frequency+r'(?:\s+'+frequency+r')*\s*$', '',text,flags=re.I).rstrip() if text else ''
 
-FORMATS=('JARL R1.0','JARL R2.1','Cabrillo','zLog令和版CSV','所定様式PDF')
+FORMATS=('JARL R1.0','JARL R2.1','Cabrillo','zLog令和版CSV','所定様式PDF','JARL R2.0','支部様式Excel')
 def candidates(remarks,filter_text=''):
     text=unicodedata.normalize('NFKC',primary(remarks))
     if filter_text:text=re.sub(re.escape(unicodedata.normalize('NFKC',filter_text)),' ',text,flags=re.I)

@@ -6,7 +6,7 @@ import re
 from itertools import combinations
 from datetime import datetime
 
-PROFILES={'kcwa','hyogo','hiroshima','shizuoka','shimane','iburi','toyama','qso_party','aadx','jarl_rtty','ww_digi','okayama_ft','miyazaki','ja0_serial','shiga','tsugaru','gunma','scalg','ishikari','ja8','mie','kanagawa_postal','saitama','cq_vhf','cq160','nara','kyoto','cq_ww','cq_ww_rtty','cq_wpx','cq_wpx_rtty'}
+PROFILES={'ehime','kcwa','hyogo','hiroshima','shizuoka','shimane','iburi','toyama','qso_party','aadx','jarl_rtty','ww_digi','okayama_ft','miyazaki','ja0_serial','shiga','tsugaru','gunma','scalg','ishikari','ja8','mie','kanagawa_postal','saitama','cq_vhf','cq160','nara','kyoto','cq_ww','cq_ww_rtty','cq_wpx','cq_wpx_rtty'}
 
 def validate(event):
     from contest_rules import keys
@@ -90,6 +90,10 @@ def check_context(e,c,ctx):
 
 def prepare_row(e,c,v,ctx):
     s=e.get('regional',{});x=c.get('regional',{});d=ctx.get('declarations',{});p=s.get('profile');raw=v.get('exchange','');sent=v.get('_sent_region','')
+    if p=='ehime':
+        if (sent in s['local_codes'])!=c['id'].endswith('I'):raise ValueError('愛媛県内・県外の区分と送信番号が一致しません。')
+        if not any(w['start']<=v['_contest_time'].strftime('%Y-%m-%d %H:%M')<w['end'] for w in e['windows']):
+            v['_excluded_reason']='愛媛マラソンの開催期間外'
     if s.get('checklog_prefixes') and str(v.get('own','')).upper().startswith(tuple(s['checklog_prefixes'])):raise ValueError('この自局コールは全体チェックログで提出してください。')
     if p=='scalg':
         acquired=d.get('cw_license','')
@@ -125,6 +129,9 @@ def prepare_row(e,c,v,ctx):
 def finish(e,c,rows,result,ctx,errors):
     x=c.get('regional',{});d=ctx.get('declarations',{});p=e.get('regional',{}).get('profile')
     valid=[v for v,s in zip(rows,result.rows) if s.get('eligible')];bands={v['band'] for v in valid}
+    if p=='ehime':
+        result.multi2=len({v['_contest_time'].date() for v in valid})
+        if result.total is not None:result.total=result.points*result.multi1*result.multi2
     for group in x.get('band_minima',[]):
         if len(bands&set(group['bands']))<group['min']:errors.append('必要な帯域群の交信不足: '+','.join(group['bands'])+f' のうち{group["min"]}バンド以上')
     if x.get('half_only'):

@@ -94,6 +94,9 @@ class ContestDialog(SafeDialog):
         confirm_note.setWordWrap(True);confirm_note.setStyleSheet('background:#fff2cf; border:1px solid #ddc77f; padding:6px; color:#4c4226;');v.addWidget(confirm_note)
         self.review_page_size=10
         self.table=QTableWidget(0,12);self.table.setHorizontalHeaderLabels(['日時 JST','相手コール','BAND / MODE','RMKS','送信番号','受信番号','地域','プリフィックス','確認状態','国・地域名','大陸','提出対象'])
+        # Keep logical column indices stable for editing and move only the displayed checkbox.
+        self.table.horizontalHeader().moveSection(11,0)
+        self.table.setColumnWidth(11,80)
         self.table.verticalHeader().setDefaultSectionSize(26);self.table.setMinimumHeight(250);self.table.setMaximumHeight(320);v.addWidget(self.table)
         for i,width in enumerate([145,95,100,170,85,85,70,85,125]):self.table.setColumnWidth(i,width)
         self.table.itemChanged.connect(self.changed)
@@ -113,6 +116,7 @@ class ContestDialog(SafeDialog):
         self.score_view=ScoreView();self.score_table=self.score_view.table;v.addWidget(self.score_view,1)
         from contest_submit_ui import SubmissionPane
         self.submission=SubmissionPane(self);self.stack.addWidget(self.submission)
+        self.review_summary=QLabel();outer.addWidget(self.review_summary)
         self.status=QLabel();self.status.setWordWrap(True);outer.addWidget(self.status)
         row=QHBoxLayout();self.back=button('戻る',self.go_back);self.confirm_page_button=button('全件を確認済みにする',self.confirm_page);self.confirm_page_button.setVisible(False);self.next=button('次へ',self.advance)
         self.submit_prepare_button=self.submission.prepare_button;self.submit_save_button=self.submission.save_button
@@ -246,8 +250,8 @@ class ContestDialog(SafeDialog):
         if data==MANUAL_CONTEST:
             self.update_target_special_options(None);self.update_contest_overview(None)
             self.rules.setCurrentIndex(0);self.rules.setEnabled(False)
-            formats=[x for x in FORMATS if x!='所定様式PDF']
-            self._set_formats(formats,manual=True,note='その他のコンテスト：規約連動・自動採点は行いません。大会名・提出形式・提出情報を手動で指定します。所定様式PDFは大会固有のため選べません。')
+            formats=[x for x in FORMATS if x not in ('所定様式PDF','支部様式Excel','JARL R2.0')]
+            self._set_formats(formats,manual=True,note='その他のコンテスト：規約連動・自動採点は行いません。大会名・提出形式・提出情報を手動で指定します。所定様式PDF・支部様式Excelは大会固有のため選べません。')
             self.schedule();return
         i=self.rules.findData(data)
         if i>=0:self.rules.setCurrentIndex(i)
@@ -256,7 +260,7 @@ class ContestDialog(SafeDialog):
             from datetime import datetime,timedelta
             r,_=RuleStore(self.repo.root).read(data);self.update_target_special_options(r);self.update_contest_overview(r);submit=r.get('event',{}).get('submission',{});formats=list(submit.get('formats',()))
             if not formats:
-                formats=[x for x in FORMATS if x!='所定様式PDF'];note='このルールには提出形式が登録されていないため、形式を手動選択します。'
+                formats=[x for x in FORMATS if x not in ('所定様式PDF','支部様式Excel','JARL R2.0')];note='このルールには提出形式が登録されていないため、形式を手動選択します。'
             else:note='規約登録の提出形式: '+(' / '.join(formats))+('（自動選択）' if len(formats)==1 else '（この中から選択）')
             self._set_formats(formats,note=note)
             windows=r.get('event',{}).get('windows',[])
@@ -332,16 +336,22 @@ class ContestDialog(SafeDialog):
         try:
             if self.load_target(True):self.status.setText(f'対象 {len(self.selection.rows):,}件を再読込しました。');self.draw()
         except (ValueError,OSError,StorageError) as e:self.status.setText(str(e))
-    def pending_review_count(self):
+    def review_state(self):
+        # The review list and its check marks are authoritative until we enter scoring.
         rows=getattr(self,'review_rows',self.selection.rows if self.selection else [])
+        targets=[]
         pending=0
         for row in rows:
             d=self.draft.get(key(row),{})
             if d.get('excluded'):continue
+            targets.append(row)
             status=str(d.get('status',''))
             if status=='候補・要確認' or status=='候補なし' or status.startswith('複数候補:') or status.startswith('規約外候補:'):
                 pending+=1
-        return pending
+        return targets,pending,len(rows)
+
+    def pending_review_count(self):
+        return self.review_state()[1]
 
     def navigate(self,*args):
         i=self.stack.currentIndex();manual=self.manual_mode() if hasattr(self,'early_rules') else False
@@ -358,12 +368,16 @@ class ContestDialog(SafeDialog):
             elif selected is not None:
                 ready,_=self.event_setup_state();enabled=enabled and ready
             self.update_event_setup_ui()
+        self.review_summary.setVisible(i==2)
         if i==2:
-            pending=self.pending_review_count()
-            enabled=bool(self.selection and self.selection.rows) and pending==0
+            targets,pending,total=self.review_state()
+            enabled=bool(targets) and pending==0
             self.confirm_page_button.setVisible(True);self.next.setText('次へ')
-            if pending:self.status.setText(f'未確認の交信が {pending}件あります。「全件を確認済みにする」で自動候補を一括確認できます。候補なし・複数候補・規約外候補は個別に修正してください。')
-            elif self.status.text().startswith('未確認の交信が '):self.status.clear()
+            summary=f'提出対象：{len(targets):,}件／全{total:,}件'
+            if not targets:summary+='　左端の「提出対象」を1件以上チェックしてください。'
+            elif pending:summary+=f'　未確認：{pending:,}件。「全件を確認済みにする」を押し、残った受信番号は個別に修正してください。'
+            self.review_summary.setText(summary)
+            self.review_summary.setStyleSheet('font-weight:600; color:'+('#166534' if enabled else '#b32020')+';')
         else:
             self.confirm_page_button.setVisible(False)
             self.next.setText('対象を読み込んで次へ' if i==1 else '確認して次へ' if i==3 else '次へ')
@@ -376,10 +390,11 @@ class ContestDialog(SafeDialog):
                 self.extract(redraw=False,automatic=True)
                 self.draw()
             if i==2:
-                pending=self.pending_review_count()
-                if pending:raise ValueError(f'未確認の交信が {pending}件あります。「全件を確認済みにする」で自動候補を確認するか、候補なし・複数候補・規約外候補を個別に修正してから次へ進んでください。')
-                self.selection.rows=[r for r in getattr(self,'review_rows',self.selection.rows) if not self.draft.get(key(r),{}).get('excluded',False)]
-                if not self.selection.rows:raise ValueError('提出対象を1件以上選択してください。')
+                targets,pending,_=self.review_state()
+                if not targets or pending:
+                    self.navigate()
+                    return
+                self.selection.rows=targets
                 self.schedule()
             if i==3:
                 if self.score_job is not None:raise ValueError('採点中です。完了をお待ちください。')
@@ -492,7 +507,7 @@ class ContestDialog(SafeDialog):
                 d['received']=raw[0];d['status']='候補・要確認'
             else:
                 d['status']='候補なし'
-        if redraw:self.draw()
+        if redraw:self.draw();self.navigate()
         self.result=None
     def confirm_page(self):
         # Ver1.03: 表示ページに関係なく、自動抽出済みの候補を全件まとめて確認済みにする。

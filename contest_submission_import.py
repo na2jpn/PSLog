@@ -1,6 +1,6 @@
 """Reload a previously generated PSLog JARL contest submission.
 
-The importer is intentionally conservative: it accepts JARL R1.0/R2.1 text,
+The importer is intentionally conservative: it accepts JARL R1.0/R2.0/R2.1 text,
 verifies the selected contest/category in the UI, and matches every submitted
 QSO back to the canonical PSLog TXT records.  Canonical log files are never
 modified by this module.
@@ -142,11 +142,11 @@ def _parse_log_row(line, rule, context):
 
 
 def parse_jarl(data, rule, context=None):
-    """Parse a PSLog-generated JARL R1.0/R2.1 submission text."""
+    """Parse a PSLog-generated JARL R1.0/R2.0/R2.1 submission text."""
     text = _decode(data)
-    m = re.search(r'<SUMMARYSHEET\s+VERSION=(R1\.0|R2\.1)>', text, re.I)
+    m = re.search(r'<SUMMARYSHEET\s+VERSION=(R1\.0|R2\.[01])>', text, re.I)
     if not m:
-        raise ValueError('JARL R1.0/R2.1の提出TXTではありません。')
+        raise ValueError('JARL R1.0/R2.0/R2.1の提出TXTではありません。')
     version = m.group(1).upper()
     summary_end = text.find('</SUMMARYSHEET>')
     log_start = text.find('<LOGSHEET', summary_end)

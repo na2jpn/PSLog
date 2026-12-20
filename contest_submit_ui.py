@@ -177,7 +177,7 @@ class SubmissionPane(QWidget):
             while self.forms.count():
                 w=self.forms.widget(0);self.forms.removeTab(0);w.deleteLater()
             self.fields={};self.current_format=format
-            if format.startswith('JARL') or format=='所定様式PDF':self.build_jarl('JARL R1.0' if format=='所定様式PDF' else format)
+            if format.startswith('JARL') or format in ('所定様式PDF','支部様式Excel'):self.build_jarl('JARL R1.0' if format in ('所定様式PDF','支部様式Excel') else format)
             elif format=='Cabrillo':self.build_cabrillo()
             else:self.build_zlog()
             self.loading=False
@@ -221,6 +221,9 @@ class SubmissionPane(QWidget):
             if category.get('operators_in_comments') and category.get('operator_list_format')!='calls':self.overview.setText(self.overview.text()+'\n運用者一覧に全員の姓名・無線従事者資格を入力してください。SOの社団局も必要で、意見欄へ記載します。')
             self.fields['multiop'].setChecked(not whole and category.get('operator')=='MO')
             if whole:category={}
+            if self.wizard.rule.get('id')=='ehime_marathon':
+                self.fields['fd'].hide()
+                self.overview.setText(self.overview.text()+'\n有効交信のある日数を局種係数（FDCOEFF）へ自動記入します。')
             self.fields['fd'].setChecked(not whole and self.wizard.rule['event'].get('station_factor')=='jarl_fd')
             if self.wizard.rule['event'].get('station_factor')=='jarl_fd':
                 self.overview.setText(self.overview.text()+'\nFD局種: '+str(self.wizard.event_context().get('fd_class',''))+' ／ 第二マルチ: '+str(self.wizard.result.multi2))
@@ -255,6 +258,7 @@ class SubmissionPane(QWidget):
         self.loading=True
         try:
             for key,value in (values or {}).items():
+                if key=='fd' and self.wizard.rule.get('id')=='ehime_marathon':continue
                 w=self.fields.get(key)
                 if w is None:continue
                 if isinstance(w,QCheckBox):w.setChecked(bool(value))
@@ -268,6 +272,10 @@ class SubmissionPane(QWidget):
     def build_jarl(self,format):
         values=dict(self.profiles.values.get('jarl',{}) if self.profiles else {});values.update(self.cache.get(format,{}));values.setdefault('date',now_jst().strftime('%Y-%m-%d'));values['callsign']=self.wizard.loaded_scope[0];values['categoryname']='';self.callsign_auto=values['callsign'];self.categoryname_auto='';f=self.tab('提出情報')
         required_note=QLabel('<span style="color:#c62828;font-weight:700;">＊</span> 必須項目');required_note.setTextFormat(Qt.RichText);f.addRow(required_note)
+        if self.wizard.rule.get('id')=='ehime_marathon':
+            from PySide6.QtGui import QDesktopServices
+            from PySide6.QtCore import QUrl
+            f.addRow(button('愛媛県支部のWeb受付を開く（保存したTXTを手動で提出）',lambda:QDesktopServices.openUrl(QUrl('https://ehime-jarl.sakura.ne.jp/'))))
         self.field(f,'callsign','提出コールサイン *',values)
         for k,label in [('contest',f'{self.wizard.activity_name}名 *'),('category','部門コード *')]:self.field(f,k,label,values)
         if format=='JARL R1.0':self.field(f,'categoryname','部門名称',values)
@@ -299,7 +307,7 @@ class SubmissionPane(QWidget):
         # submission/profile code and tests.  Long text can still be entered;
         # multiline editing is not required by the JARL output format.
         self.field(f,'comments','意見',values)
-        if format!='JARL R1.0':
+        if format=='JARL R2.1':
             self.field(f,'licensedate','局免許年月日（YYYY-MM-DD）',values);self.field(f,'age','年齢',values)
         f=self.tab('宣誓');label=QLabel(OATH);label.setWordWrap(True);f.addRow(label);self.checkbox(f,'oath','宣誓内容を確認しました ＊');self.field(f,'date','宣誓日（YYYY-MM-DD） *',values);self.field(f,'signature','署名 *',values)
     def setup_clubs(self,form):
@@ -405,7 +413,7 @@ class SubmissionPane(QWidget):
             # interactive workflow.  Keep this at the UI boundary so old R1.0
             # files that omitted fields can still be reopened/read by the
             # low-level exporter.
-            if self.current_format in ('JARL R1.0','JARL R2.1'):
+            if self.current_format in ('JARL R1.0','JARL R2.1','JARL R2.0'):
                 check_jarl_official_required(self.current_format,info)
             def prepare_output():
                 p=plan(self.wizard.selection,self.wizard.rule,self.wizard.draft,self.current_format,info,self.template,guards,context=self.wizard.event_context())

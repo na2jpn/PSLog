@@ -15,7 +15,8 @@ from update_package import (
 )
 
 REQUIRED=('locations.json','aja_locations.json','club_db.csv','club_db_meta.json','cty.dat','cty_meta.json','country_history.json','cty_LICENSE.txt')
-PDFS=('toyama_OSOSUMMARY.pdf','toyama_QSOLOG.pdf')
+# Branch form assets retained in the existing frozen-build templates directory.
+PDFS=('toyama_OSOSUMMARY.pdf','toyama_QSOLOG.pdf','toyama_50.xlsx')
 FORBIDDEN={'conf.cfg','location_overrides.json','submit_profiles.json'}
 BUNDLED_DIRS=(Path('assets/sounds'),Path('config/rules'),Path('config/db/contest'),Path('config/templates/cabrillo'))
 RETIRED_ROOT_DOCS=('USER_GUIDE.txt','SAVE_LOCATION.md','WINDOWS_CHECKLIST.txt')

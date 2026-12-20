@@ -101,7 +101,7 @@ def validate_event(e):
         if 'required_fields' in q:
             lists(q['required_fields'],'提出必須項目')
             if not set(q['required_fields'])<= {'email','opplace','multioplist','licensedate','age'}:raise ValueError('未対応の提出必須項目です。')
-        if not q['formats'] or not set(q['formats'])<= {'JARL R1.0','JARL R2.1','Cabrillo','zLog令和版CSV','所定様式PDF'} or q['zone'] not in ('JST','UTC') or not isinstance(q['contest'],str) or not isinstance(q['instructions'],str):raise ValueError('提出条件が不正です。')
+        if not q['formats'] or not set(q['formats'])<= {'JARL R1.0','JARL R2.1','JARL R2.0','Cabrillo','zLog令和版CSV','所定様式PDF','支部様式Excel'} or q['zone'] not in ('JST','UTC') or not isinstance(q['contest'],str) or not isinstance(q['instructions'],str):raise ValueError('提出条件が不正です。')
     if e['timezone'] not in ('JST','UTC') or e['prefer'] not in ('first','cw','highest') or e['special'] not in SPECIALS:raise ValueError('未対応の大会条件です。')
     lists(e['required_flags'],'確認事項');lists(e['duplicate_fields'],'重複キー')
     if not {'call','band'}<=set(e['duplicate_fields']) or not set(e['duplicate_fields'])<= {'call','band','mode_family','mode_group','my_grid','his_grid','own'}:raise ValueError('重複キーが不正です。')

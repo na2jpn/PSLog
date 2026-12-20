@@ -8,7 +8,7 @@ from urllib.error import HTTPError,URLError
 from storage import StorageError,Snapshot,replace_bytes,operation_lock
 from logbook_sources import amateur_log_files,file_identity,base_station_call
 from locations import load as load_locations,qth_for_row
-from jccjcg_batch import unique_row_for_code,prefecture_qth_from_rmks,source_rows_for_period
+from jccjcg_batch import japan_or_blank,completed_qth,unique_row_for_code,prefecture_qth_from_rmks,source_rows_for_period
 
 API='https://www.tele.soumu.go.jp/musen/list'
 from internet_common import USER_AGENT,request_bytes,InternetError,excerpt
@@ -158,7 +158,7 @@ def collect(repo,paths,own,*,period=None):
     # wizard limits an unspecified period to the latest 2,000 QSOs.
     start,end=period if period is not None else ('','')
     for _,_,line,s,path,station,q in source_rows_for_period(repo,paths,own,start,end,recent_only=period is not None):
-        if '/' in q.call or not DOMESTIC.fullmatch(q.call.upper()) or q.his_qth.strip().casefold() not in ('','japan'):continue
+        if '/' in q.call or not DOMESTIC.fullmatch(q.call.upper()) or not japan_or_blank(q.his_qth):continue
         result.append(Candidate(s,s.snapshot,path,line,s.log.lines[line-1].raw,station,q))
     return result
 
@@ -207,7 +207,7 @@ def lookup_batch(repo,paths,own,limit=20,include_code=True,*,lookup=request_loca
                     if expected and not qth.endswith(expected):candidate.note='交換情報とAPI所在地の都道府県が不一致'
                     elif c.qso.code and jccjcg_parts(c.qso.code)[1]!=jccjcg_parts(code)[1]:candidate.note='既存JCC/JCGとAPI所在地が不一致（保持）'
                     else:
-                        candidate.after=replace(c.qso,his_qth=qth,code=code if include_code and not c.qso.code.strip() else c.qso.code)
+                        candidate.after=replace(c.qso,his_qth=completed_qth(c.qso.his_qth,qth),code=code if include_code and not c.qso.code.strip() else c.qso.code)
                         candidate.note=('最新候補（免許日付順）／' if option['latest'] else '')+('複数所在地：選択してください／' if ambiguous else '取得済み：')+option['address']
                     candidate.note=option['state']+'／'+candidate.note
                     if candidate.after is None or option['state'] in ('期限切れ','開始前'):candidate.selected=False

@@ -32,9 +32,9 @@ MODES=(MODE_CODE_TO_QTH,MODE_RMKS_TO_BOTH,MODE_RMKS_TO_PREF,MODE_QTH_TO_CODE,MOD
 DEFAULT_RECENT_LIMIT=2000
 
 MODE_LABELS={
-    MODE_CODE_TO_QTH:'[A] HIS QTHがJapanまたは空欄のものに、記録済みJCC/JCGを参考にHIS QTHを上書き',
-    MODE_RMKS_TO_BOTH:'[B] HIS QTHがJapanまたは空欄のものに、記録済みRMKSをJCC/JCGとして扱いJCC/JCGとHIS QTHを上書き',
-    MODE_RMKS_TO_PREF:'[C] HIS QTHがJapanまたは空欄の場合、RMKSを参考に都道府県までを上書き',
+    MODE_CODE_TO_QTH:'[A] HIS QTHが空欄・Japan・GL＋Japanのものに、記録済みJCC/JCGを参考にHIS QTHを上書き',
+    MODE_RMKS_TO_BOTH:'[B] HIS QTHが空欄・Japan・GL＋Japanのものに、記録済みRMKSをJCC/JCGとして扱いJCC/JCGとHIS QTHを上書き',
+    MODE_RMKS_TO_PREF:'[C] HIS QTHが空欄・Japan・GL＋Japanの場合、RMKSを参考に都道府県までを上書き',
     MODE_QTH_TO_CODE:'[D] JCC/JCGが空欄のものに、記録済みHIS QTHを参考にJCC/JCGを上書き',
     MODE_MISMATCH:'[E] JCC/JCGとHIS QTHの不一致を修正',
     MODE_MIC:'[F] 総務省DBからHIS QTHと空欄のJCC/JCGを補完（要インターネット）',
@@ -45,8 +45,19 @@ def _stamp(qso):
     return datetime.strptime(qso.date+' '+qso.time,'%Y-%m-%d %H:%M')
 
 
-def _japan_or_blank(value):
-    return str(value or '').strip().casefold() in ('','japan')
+_GL=r'[A-R]{2}[0-9]{2}(?:[A-X]{2})?'
+_JAPAN_GRID=re.compile(rf'(?:(?P<first>{_GL})\s+Japan|Japan\s+(?P<last>{_GL}))',re.I|re.ASCII)
+
+def japan_or_blank(value):
+    text=' '.join(str(value or '').split())
+    return text.casefold() in ('','japan') or bool(_JAPAN_GRID.fullmatch(text))
+
+def completed_qth(old,location):
+    from model import preserve_grid
+    text=' '.join(str(old or '').split())
+    match=_JAPAN_GRID.fullmatch(text)
+    if match:return (match['first'] or match['last']).upper()+' '+location
+    return preserve_grid(text,location)
 
 
 def _row_qth(row):
@@ -201,7 +212,7 @@ def _domestic_qso(country_db,data,qso):
     if hint and str(hint.get('country','')).casefold()!='japan':return False
     if qth:
         folded=qth.casefold()
-        if folded=='japan' or folded.endswith(' japan'):return True
+        if japan_or_blank(qth) or folded.endswith(' japan'):return True
         if unique_row_for_qth(data,qth):return True
         return False
     return bool(hint and str(hint.get('country','')).casefold()=='japan')
@@ -230,12 +241,12 @@ class Candidate:
         q=self.qso
         if self.mode==MODE_CODE_TO_QTH:
             if not self.code_row:return None
-            return replace(q,his_qth=_row_qth(self.code_row))
+            return replace(q,his_qth=completed_qth(q.his_qth,_row_qth(self.code_row)))
         if self.mode==MODE_RMKS_TO_BOTH:
             if not self.code_row:return None
-            return replace(q,code=str(self.code_row.get('source_code','')).strip(),his_qth=_row_qth(self.code_row))
+            return replace(q,code=str(self.code_row.get('source_code','')).strip(),his_qth=completed_qth(q.his_qth,_row_qth(self.code_row)))
         if self.mode==MODE_RMKS_TO_PREF:
-            return replace(q,his_qth=self.prefecture_qth) if self.prefecture_qth else None
+            return replace(q,his_qth=completed_qth(q.his_qth,self.prefecture_qth)) if self.prefecture_qth else None
         if self.mode==MODE_QTH_TO_CODE:
             if not self.qth_row:return None
             return replace(q,code=str(self.qth_row.get('source_code','')).strip())
@@ -304,7 +315,7 @@ def collect(repo,paths,own,mode,start='',end='',force=False):
     def qth_row(value):
         key=str(value or '').strip()
         folded=key.casefold()
-        if folded not in qth_cache:qth_cache[folded]=unique_row_for_qth(data,key) if key and not _japan_or_blank(key) else None
+        if folded not in qth_cache:qth_cache[folded]=unique_row_for_qth(data,key) if key and not japan_or_blank(key) else None
         return qth_cache[folded]
 
     for _,_,line,session,path,identity_own,q in source_rows:
@@ -314,13 +325,13 @@ def collect(repo,paths,own,mode,start='',end='',force=False):
         rmks_code='';prefecture_qth=''
         include=False
         if mode==MODE_CODE_TO_QTH:
-            include=(bool(force) or _japan_or_blank(q.his_qth)) and bool(crow)
+            include=(bool(force) or japan_or_blank(q.his_qth)) and bool(crow)
         elif mode==MODE_RMKS_TO_BOTH:
-            if bool(force) or _japan_or_blank(q.his_qth):
+            if bool(force) or japan_or_blank(q.his_qth):
                 rmks_code=code_from_rmks(q.remarks);crow=code_row(rmks_code) if rmks_code else None
                 include=bool(crow)
         elif mode==MODE_RMKS_TO_PREF:
-            if _japan_or_blank(q.his_qth):
+            if japan_or_blank(q.his_qth):
                 prefecture_qth=prefecture_qth_from_rmks(data,q.remarks);include=bool(prefecture_qth)
         elif mode==MODE_QTH_TO_CODE:
             include=not str(q.code).strip() and bool(qrow)

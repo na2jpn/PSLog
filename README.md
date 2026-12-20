@@ -1,4 +1,4 @@
-# PSLog 1.28
+# PSLog 1.29
 
 Windows版では、eQSL.ccの「選択をArchiveへ」にPCの[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)を使用します。[WebView2Loaderのライセンス](vendor/webview2/LICENSE.txt)・[通知事項](vendor/webview2/NOTICE.txt)
 
@@ -25,6 +25,16 @@ PSLog本体は **GNU GPL v3以降（GPL-3.0-or-later）** で提供します。�
 PSLog is free software licensed under **GPL-3.0-or-later**. Third-party components and reference materials retain their respective licenses and notices. The common license does not relicense third-party works.
 
 Windows配布ZIPにもライセンスを同梱します。Python、PySide6/Qt、PyInstaller、xlrd、pyserial、CTY等の第三者コンポーネント・参照資料の条件は個別に適用されます。
+
+## Ver1.29 の変更
+
+- 「ツール」を「QSL処理ツール」「ログブックツール」「情報ツール」「クラスタ・スポッター・RBN」に整理しました。JCC/JCG交信チェックとDXCCチェックは「アワード」から「ログブックツール」へ移しました。
+- 「ヘルプ」の「PSLogをバージョンアップ」の前後に区切り線を入れました。
+- ログインポートでファイルを選ぶとき、最初からすべてのファイルを表示します。
+- JCC/JCG一括処理の［A］［B］［C］［F］とHIS QTH作成で「PM95 Japan」「Japan PM95」なども補完対象とし、グリッドロケーターは先頭に残します。
+- コンテスト提出の交信確認で「提出対象」を左端に移し、選択件数と「次へ」に進めない理由を表示します。全解除後に再選択しても進めない問題を修正しました。
+- 2027年の富山県非常無線通信訓練コンテストに支部様式Excel、オール熊本にJARL R2.0を追加しました。従来の富山PDF・熊本R1.0も選べます。
+- 第53回愛媛マラソンコンテストの個人局38部門に対応しました。有効日数を自動集計し、Web提出用のJARL R2.1に記入します。
 
 ## Ver1.28 の変更
 

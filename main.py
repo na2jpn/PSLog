@@ -1,4 +1,4 @@
-"""PSLog 1.28 application entry point and main/session UI."""
+"""PSLog 1.29 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess
@@ -1716,26 +1716,34 @@ class Window(QMainWindow):
         kind=self._active_workspace().get('type')
         return self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
     def menus(self):
-        self.menu_refs=[];self.action_refs=[]
+        self.menu_refs=[];self.action_refs=[];self.submenu_actions=[]
+        tool_groups={
+            'QSL処理ツール':[('QSL受領一括処理',self.open_qsl),('eQSL.cc受領確認',self.open_eqsl)],
+            'ログブックツール':[('No QSLリスト',self.open_no_qsl),('JCC/JCG交信チェック…',self.open_jccjcg_award_check),('DXCCチェック…',self.open_dxcc_check)],
+            '情報ツール':[('総務省DB参照',self.open_mic_lookup)],
+            'クラスタ・スポッター・RBN':[('ターゲットアラート',self.open_cluster_monitor),('バンドサイト',self.open_band_site)],
+        }
         groups=[('ファイル',FILE_MENU_ITEMS),
           ('ログ',['ログ検索・編集','ログ一括処理','ログファイル統合']),
           ('入出力',['インポート','エクスポート','特殊なエクスポート']),
           ('提出ログファイル作成',['コンテスト','アワード','QSOパーティ']),
-          ('ツール',['QSL受領一括処理','No QSLリスト','eQSL.cc受領確認','総務省DB参照','ターゲットアラート','バンドサイト']),
+          ('ツール',tool_groups),
           ('バックアップ',['今すぐバックアップ','全体バックアップから復元','ログバックアップから復元','バックアップ保存先を開く']),
-          ('設定',['設定','無線機設定','ブラックリスト管理']),('フリラ',['フリラタブを呼び出す…','フリラログ検索・編集']),('ヘルプ',['使い方','PSLogフォーマットについて','起動コマンドフラグについて','PSLogをバージョンアップ','PSLogの更新履歴','PSLogについて'])]
+          ('設定',['設定','無線機設定','ブラックリスト管理']),('フリラ',['フリラタブを呼び出す…','フリラログ検索・編集']),('ヘルプ',['使い方','PSLogフォーマットについて','起動コマンドフラグについて',None,'PSLogをバージョンアップ',None,'PSLogの更新履歴','PSLogについて'])]
         for name,items in groups:
             menu=self.menuBar().addMenu(name)
             self.menu_refs.append(menu)
             for item in items:
                 if item is None:
                     menu.addSeparator();continue
-                if name=='提出ログファイル作成':
+                if name in ('提出ログファイル作成','ツール'):
                     submenu=menu.addMenu(item);self.menu_refs.append(submenu)
-                    if item=='コンテスト':
+                    self.submenu_actions.append(submenu.menuAction())
+                    if name=='ツール':entries=tool_groups[item]
+                    elif item=='コンテスト':
                         entries=[('コンテスト提出ログ作成…',self.open_contest),('コンテストルール表示…',self.open_contest_rule_view),('コンテストルール管理・編集…',self.open_rules),('Cabrillo出力テンプレート管理・編集…',self.open_templates)]
                     elif item=='アワード':
-                        entries=[('アワード申請用ログ作成…',self.open_award),('アワード条件表示…',self.open_award_condition_view),('JCC/JCG交信チェック…',self.open_jccjcg_award_check),('DXCCチェック…',self.open_dxcc_check)]
+                        entries=[('アワード申請用ログ作成…',self.open_award),('アワード条件表示…',self.open_award_condition_view)]
                     else:
                         entries=[('QSOパーティ提出ログ作成…',self.open_qso_party),('QSOパーティルール表示…',self.open_party_rule_view)]
                     for label,callback in entries:
@@ -1759,12 +1767,6 @@ class Window(QMainWindow):
                 elif item=='ログ検索・編集':action.triggered.connect(self.open_search)
                 elif item=='フリラタブを呼び出す…':action.triggered.connect(self.recall_free_workspace)
                 elif item=='フリラログ検索・編集':action.triggered.connect(self.open_free_search)
-                elif item=='QSL受領一括処理':action.triggered.connect(self.open_qsl)
-                elif item=='eQSL.cc受領確認':action.triggered.connect(self.open_eqsl)
-                elif item=='No QSLリスト':action.triggered.connect(self.open_no_qsl)
-                elif item=='総務省DB参照':action.triggered.connect(self.open_mic_lookup)
-                elif item=='ターゲットアラート':action.triggered.connect(self.open_cluster_monitor)
-                elif item=='バンドサイト':action.triggered.connect(self.open_band_site)
                 elif item=='ログファイル統合':action.triggered.connect(self.open_log_merge)
                 elif item=='コンテスト提出ログ作成':action.triggered.connect(self.open_contest)
                 elif item=='コンテストルール管理・編集':action.triggered.connect(self.open_rules)

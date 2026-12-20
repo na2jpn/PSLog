@@ -38,7 +38,7 @@ def check_jarl_official_required(format,info):
     itself (QSO totals / total score / FD coefficient) are validated by the
     scoring/export pipeline.
     """
-    if format not in ('JARL R1.0','JARL R2.1'):
+    if format not in ('JARL R1.0','JARL R2.1','JARL R2.0'):
         return
     labels=(
         ('contest','コンテスト名'),('category','部門コード'),
@@ -98,7 +98,9 @@ class ContestPlan:
     encoding:str
     qsos:int
     warnings:list
-    def preview(self):return f'記入済みPDF / {self.qsos}交信 / {self.filename}\n保存後にPDFを開いて指定様式・参加帯の赤枠を確認してください。' if self.encoding=='binary' else self.data.decode(self.encoding)
+    def preview(self):
+        if self.filename.endswith('.xlsx'):return f'記入済みExcel / {self.qsos}交信 / {self.filename}\n保存後、各シートの内容と印刷範囲を確認してください。'
+        return f'記入済みPDF / {self.qsos}交信 / {self.filename}\n保存後にPDFを開いて指定様式・参加帯の赤枠を確認してください。' if self.encoding=='binary' else self.data.decode(self.encoding)
 
 def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
     from contest_calendar import working_rule
@@ -110,7 +112,7 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
     from contest_submission_scope import select as select_submission
     source_count=len(selection.rows);selection=select_submission(selection,rule,draft,context or {})
     own,result=check(selection,rule,draft,context)
-    if (format.startswith('JARL') or format=='所定様式PDF') and 'callsign' in info:
+    if (format.startswith('JARL') or format in ('所定様式PDF','支部様式Excel')) and 'callsign' in info:
         own=validate_station(clean(info.get('callsign',''),'提出コールサイン',True),'')
     import contest_ja0
     if contest_ja0.applies(rule):
@@ -144,12 +146,12 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
         info=tag_comments(rule['event']['exchange'],rows,info)
     from contest_international import profile as international_profile
     international=international_profile(rule) and format=='Cabrillo'
-    if any(d.get('checklog') for d in draft.values()) and (rule.get('schema')!=2 or 'event' not in rule or not format.startswith('JARL') and not international and format!='所定様式PDF'):
+    if any(d.get('checklog') for d in draft.values()) and (rule.get('schema')!=2 or 'event' not in rule or not format.startswith('JARL') and not international and format not in ('所定様式PDF','支部様式Excel')):
         raise ValueError('明示チェックログの出力は大会条件付きルールのJARL形式で対応しています。')
-    if rule.get('event',{}).get('normalization') and not format.startswith('JARL') and not international and format!='所定様式PDF':
+    if rule.get('event',{}).get('normalization') and not format.startswith('JARL') and not international and format not in ('所定様式PDF','支部様式Excel'):
         raise ValueError('大会別表記変換の提出接続は現在JARL形式のみです。')
     whole=(context or {}).get('submission_mode')=='checklog'
-    if whole and not format.startswith('JARL') and not international and format!='所定様式PDF':raise ValueError('全体チェックログはJARL形式で出力してください。')
+    if whole and not format.startswith('JARL') and not international and format not in ('所定様式PDF','支部様式Excel'):raise ValueError('全体チェックログはJARL形式で出力してください。')
     category=next((c for c in rule.get('event',{}).get('categories',[]) if c['id']==(context or {}).get('category')), {})
     tx_ids=[] if whole else category.get('timing',{}).get('band_change',{}).get('tx_ids',[])
     if tx_ids and format.startswith('JARL'):
@@ -180,7 +182,13 @@ def plan(selection,rule,draft,format,info,template=None,guards=(),context=None):
         if Decimal(str(info.get('power','0')))!=Decimal(str((context or {}).get('power',0))):raise ValueError('提出電力が参加条件で確認した値と異なります。')
     if 'event' in rule and format.startswith('JARL') and info.get('category')!=(rule['event'].get('regional',{}).get('checklog_code','CHECKLOG') if whole else category.get('submission_code',(context or {}).get('category'))):
         raise ValueError('提出部門コードが採点時の参加部門と異なります。')
-    if format in ('JARL R1.0','JARL R2.1'):data=jarl(selection,rule,draft,result,info,format[-4:],tx_ids,own);ext='txt';encoding='cp932';warnings=[]
+    if format in ('JARL R1.0','JARL R2.1','JARL R2.0'):data=jarl(selection,rule,draft,result,info,format[-4:],tx_ids,own);ext='txt';encoding='cp932';warnings=[]
+    elif format=='支部様式Excel':
+        if rule.get('id')!='toyama_emergency' or rule['year']!=2027:raise ValueError('この大会のExcel様式は未対応です。')
+        from contest_toyama_excel import render, TEMPLATE
+        guards=list(guards)+[(TEMPLATE,Snapshot.read(TEMPLATE))]
+        data=render(selection,rule,draft,result,info,context)
+        ext='xlsx';encoding='binary';warnings=['保存後に支部様式の全シートを確認してください。']
     elif format=='所定様式PDF':
         if rule.get('id')!='toyama_emergency':raise ValueError('この大会の所定PDF様式は未対応です。')
         from contest_toyama_pdf import render
@@ -234,7 +242,7 @@ def jarl(selection,rule,draft,result,info,version,tx_ids=(),own_call=None):
     optional=[('opcall','OPCALLSIGN'),('tel','TEL'),('email','EMAIL'),('opplace','OPPLACE'),('powersupply','POWERSUPPLY'),('comments','COMMENTS'),('multioplist','MULTIOPLIST')]
     if version=='R1.0':
         optional += [('licenseclass','LICENSECLASS'),('powertype','POWERTYPE'),('equipment','EQUIPMENT'),('clubname','REGCLUBNAME')]
-    else:optional += [('licensedate','LICENSEDATE'),('age','AGE')]
+    elif version=='R2.1':optional += [('licensedate','LICENSEDATE'),('age','AGE')]
     if version=='R1.0' and rule.get('id')=='jarl_world_wide_rtty':optional.append(('age','AGE'))
     from contest_normalization import working_values as normalize
     normalized=[normalize(rule.get('event',{}),row[1].band,row[1].mode,draft.get(key(row),{}).get('contest_band','')) for row in selection.rows]
@@ -263,7 +271,7 @@ def jarl(selection,rule,draft,result,info,version,tx_ids=(),own_call=None):
             label=token(output_band,'バンド')+('' if output_band.endswith(('G','GHz','MHz')) else 'MHz');lines.append(f'<SCORE BAND={label}>{len(indexes)},{numeric(pts)},{multi}</SCORE>')
         lines.append(f'<SCORE BAND=TOTAL>{sum(summary_mask)},{numeric(result.points)},{result.multi1 if rule["schema"]==2 or rule["multi1"]["kind"]!="off" else 0}</SCORE>')
     lines.extend([tag('TOTALSCORE',getattr(result,'ajd_completion','') or numeric(result.total)),tag('ADDRESS',values['address']),tag('NAME',values['name']),tag('POWER',numeric(power))])
-    if info.get('fd'):lines.append(tag('FDCOEFF',numeric(result.multi2)))
+    if info.get('fd') or rule.get('id')=='ehime_marathon':lines.append(tag('FDCOEFF',numeric(result.multi2)))
     for field,tagname in optional:
         value=clean(info.get(field,''),field)
         if value:

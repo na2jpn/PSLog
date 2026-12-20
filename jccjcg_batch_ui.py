@@ -59,7 +59,7 @@ class JccJcgBatchDialog(SafeDialog):
         form=QFormLayout();self.start=QLineEdit();self.end=QLineEdit();self.start.setPlaceholderText(help_text(14));self.end.setPlaceholderText(help_text(14));form.addRow('開始（JST）',self.start);form.addRow('終了（JST・含む）',self.end)
         hint=QLabel('空欄は制限なし。開始は指定期間の先頭、終了は指定期間の末尾として扱います。例：20260909だけでも指定できます。');hint.setWordWrap(True);form.addRow(hint)
         recent=QLabel('※ 開始・終了とも空欄の場合は、最新2,000QSOを対象とします。日時を指定した場合は指定範囲から抽出します。');recent.setWordWrap(True);recent.setStyleSheet('color:#555;');form.addRow(recent);v.addLayout(form)
-        self.force=QCheckBox('HIS QTHがJapanまたは空欄でなくても強制（[A][B]のみ）');v.addWidget(self.force)
+        self.force=QCheckBox('HIS QTHが空欄・Japan・GL＋Japanでなくても強制（[A][B]のみ）');v.addWidget(self.force)
         v.addWidget(QLabel('処理方法（1つ選択）'))
         self.mode_group=QButtonGroup(self);self.mode_buttons={}
         for index,mode in enumerate((MODE_CODE_TO_QTH,MODE_RMKS_TO_BOTH,MODE_RMKS_TO_PREF,MODE_QTH_TO_CODE,MODE_MISMATCH,MODE_MIC)):
@@ -74,7 +74,7 @@ class JccJcgBatchDialog(SafeDialog):
         self.limit.addItems(['10','20','30','40','50','70','90'])
         self.limit.setCurrentText('20')
         row.addWidget(self.limit)
-        detail=QLabel('HIS QTHがJapanまたは空欄の国内局のみ。/1・/Pなどは除外。古い順に2秒間隔で照会します。')
+        detail=QLabel('HIS QTHが空欄・Japan・GL＋Japanの国内局のみ。/1・/Pなどは除外。古い順に2秒間隔で照会します。')
         detail.setWordWrap(True)
         row.addWidget(detail,1)
         v.addWidget(self.mic_options)

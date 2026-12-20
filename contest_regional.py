@@ -168,7 +168,8 @@ def submission_info(rule,ctx,info,rows):
     e=rule.get('event',{});c=next((c for c in e.get('categories',[]) if c['id']==ctx.get('category')),{});problems=check_context(e,c,ctx)
     if problems:raise ValueError('\n'.join(problems))
     extra=[]
-    for ident in c.get('regional',{}).get('required_declarations',[]):extra.append(e['regional']['declarations'][ident]+': '+ctx['declarations'][ident])
+    for ident in c.get('regional',{}).get('required_declarations',[]):
+        if ident!='junior_birthdate':extra.append(e['regional']['declarations'][ident]+': '+ctx['declarations'][ident])
     if c.get('regional',{}).get('min_operators'):
         extra.append('交信担当: '+'; '.join(f'{v["date"]} {v["time"]} {v["band"]}MHz {v["call"]}={v.get("operator_name", "未割当")}' for v in rows))
     birth=ctx.get('declarations',{}).get('junior_birthdate','')

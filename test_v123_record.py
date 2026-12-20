@@ -21,5 +21,5 @@ class HistoricalTests(unittest.TestCase):
   w=self.w;w.fields['date'].setText('2023-01-01');w.fields['date'].textEdited.emit('2023-01-01');today=now_jst().strftime('%Y-%m-%d');w.fields['date'].setText(today);w.fields['date'].textEdited.emit(today);w.call.setText('JX2XXX');w.start_qso();self.assertEqual(w.text('date'),today);self.assertFalse(w._historical_date)
  def test_workspace_reload_clears_historical_state_with_date(self):
   self.w._date_manually_edited('2023-01-01');self.assertTrue(self.w._historical_date);self.w._load_workspace(self.w.active_workspace_index);self.assertFalse(self.w._historical_date);self.w.call.setText('JX2XXX');self.w.start_qso();self.assertEqual(self.w.text('date'),now_jst().strftime('%Y-%m-%d'))
- def test_no_qsl_tool_is_directly_below_batch(self):
-  actions=self.w.menuBar().actions();menu=next(a.menu() for a in actions if a.text()=='ツール');self.assertEqual([a.text() for a in menu.actions()][:2],['QSL受領一括処理','No QSLリスト'])
+ def test_no_qsl_tool_under_logbook(self):
+  actions=self.w.menuBar().actions();menu=next(a.menu() for a in actions if a.text()=='ツール');book=next(a.menu() for a in menu.actions() if a.text()=='ログブックツール');self.assertEqual(book.actions()[0].text(),'No QSLリスト')

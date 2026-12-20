@@ -8,7 +8,7 @@ from PySide6.QtPdf import QPdfDocument
 
 BANDS=['21','24','28','50','144','430','1200','2400']
 
-def render(selection,rule,draft,result,info,context):
+def prepare(selection,rule,draft,result,info,context):
     from contest_export import clean,key,OATH
     from contest import entries
     from contest_rules import score
@@ -36,6 +36,10 @@ def render(selection,rule,draft,result,info,context):
         rc=deepcopy(rule);cc=next(x for x in rc['event']['categories'] if x['id']==c['id']);cc['bands']=[b for b in BANDS if b!='24'];cc['max_bands']=7
         all_result=score(rc,values,context)
         if all_result.problems:raise ValueError('他帯域の資料も確認してください: '+ ' / '.join(all_result.problems[:3]))
+    return c,values,d,single,round_number,all_result
+
+def render(selection,rule,draft,result,info,context):
+    c,values,d,single,round_number,all_result=prepare(selection,rule,draft,result,info,context)
     families=set(QFontDatabase.families())
     candidates=('Yu Gothic','Yu Gothic UI','Meiryo','Meiryo UI','MS Gothic','MS UI Gothic','BIZ UDPGothic','Noto Sans JP','Noto Sans CJK JP')
     font_family=next((f for f in candidates if f in families),None)

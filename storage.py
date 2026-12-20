@@ -18,7 +18,7 @@ import unicodedata
 import uuid
 from model import QSO, validate_station
 
-VERSION = '1.28'
+VERSION = '1.29'
 TERMINATOR = '\\' * 2
 
 class StorageError(Exception): pass

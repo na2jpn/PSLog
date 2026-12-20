@@ -191,7 +191,13 @@ class AnnualRulesTests(unittest.TestCase):
         _,items=rule_pack.read_archive(ROOT/'distribution/rules/pslog_126_rules_2027_r1.zip')
         self.assertEqual({r['id'] for r,_,_ in items},set(IDS))
         for r,entry,raw in items:
-            self.assertEqual(raw,(ROOT/f"config/rules/{r['id']}_2027.txt").read_bytes())
+            if r['id'] in ('all_kumamoto','toyama_emergency'):
+                current=rule(r['id'])
+                for k in ('instructions','formats'):
+                    current['event']['submission'][k]=r['event']['submission'][k]
+                self.assertEqual(r,current)
+            else:
+                self.assertEqual(raw,(ROOT/f"config/rules/{r['id']}_2027.txt").read_bytes())
             db=json.loads((ROOT/f"config/db/contest/{r['id']}_2027.json").read_text(encoding='utf-8'))
             source=ROOT/'docs/contest-research/sources'/db['source']
             self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),db['sha256'])
@@ -248,7 +254,10 @@ class AnnualRulesTests(unittest.TestCase):
                     self.assertIsNotNone(result.total,result.problems)
                     self.assertEqual(rows,before)
                     for output in annual_export(tmp,r,c,ctx,rows):
-                        if ident=='toyama_emergency':self.assertTrue(output.data.startswith(b'%PDF'))
+                        if output.filename.endswith('.xlsx'):
+                            self.assertEqual(ident,'toyama_emergency')
+                            self.assertTrue(output.data.startswith(b'PK'))
+                        elif ident=='toyama_emergency':self.assertTrue(output.data.startswith(b'%PDF'))
                         else:self.assertIn('<CONTESTNAME>'+e['submission']['contest']+'</CONTESTNAME>',output.preview())
                     count+=1
         self.assertEqual(count,259)

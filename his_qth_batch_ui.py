@@ -25,7 +25,7 @@ class HisQthBatchDialog(SafeDialog):
         super().__init__(parent);self.repo=repo;self.rows=[];self.thread=None;self.saved=False;self.cooldown_until=0.0;self._busy=False
         self.cooldown_timer=QTimer(self);self.cooldown_timer.setInterval(200);self.cooldown_timer.timeout.connect(self.update_cooldown)
         self.setWindowTitle(f'PSLog Ver{VERSION} — HIS QTH作成');self.resize(1150,760);apply_window_tint(self,'edit')
-        v=QVBoxLayout(self);note=QLabel('［A］日本の局のみ総務省DBから引用（要インターネット、/1・/Pなどはスキップ）\nHIS QTHがJapanのみ、または空欄の交信を対象にします。照会間隔は2秒。日時の古い順に取得し、変更内容を確認してログに反映します。');note.setWordWrap(True);v.addWidget(note)
+        v=QVBoxLayout(self);note=QLabel('［A］日本の局のみ総務省DBから引用（要インターネット、/1・/Pなどはスキップ）\nHIS QTHが空欄・Japan・GL＋Japanの交信を対象にします。照会間隔は2秒。日時の古い順に取得し、変更内容を確認してログに反映します。');note.setWordWrap(True);v.addWidget(note)
         row=QHBoxLayout();row.addWidget(QLabel('自局コール'));self.own=QComboBox();self.own.addItems(amateur_station_calls(repo,own));row.addWidget(self.own);row.addWidget(QLabel('1回の処理件数'));self.limit=QComboBox();self.limit.addItems(['10','20','30','40','50','70','90']);self.limit.setCurrentText('20');row.addWidget(self.limit);v.addLayout(row)
         row=QHBoxLayout();row.addWidget(QLabel('開始日時（JST）'));self.start_at=QLineEdit();self.start_at.setMaxLength(100);self.start_at.setPlaceholderText('YYYYMMDDHHii ／ 空欄なら先頭から');row.addWidget(self.start_at);v.addLayout(row)
         self.logs=QListWidget();self.logs.setMaximumHeight(150);v.addWidget(self.logs)

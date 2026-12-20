@@ -71,7 +71,7 @@ class ImportDialog(QDialog):
         _,name=self.source_format();self.details.setPlainText(f'ファイル形式: {name}\nファイルと取り込み条件を指定し、件数を確認してください。')
         if had_plan:self.status.setStyleSheet('color:#9b4a00;');self.status.setText('取り込み条件を変更しました。「読み込み・件数を確認」をもう一度押してください。')
     def browse(self):
-        p,_=QFileDialog.getOpenFileName(self,'ログファイルを選択','','PSログ形式 (*.txt);;ADIF (*.adi *.adif *.adx);;HAMLOG CSV (*.csv);;すべての対応ログ (*.txt *.adi *.adif *.adx *.csv)')
+        p,_=QFileDialog.getOpenFileName(self,'ログファイルを選択','','すべてのファイル (*.*);;PSログ形式 (*.txt);;ADIF (*.adi *.adif *.adx);;HAMLOG CSV (*.csv);;すべての対応ログ (*.txt *.adi *.adif *.adx *.csv)')
         if p:self.source.setText(p)
     def preview(self):
         self.invalidate();self.status.clear()
