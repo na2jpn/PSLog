@@ -69,7 +69,7 @@ def read_adx(data):
     if not records:raise InvalidLog('ADXに交信レコードがありません。')
     return records
 
-def convert(data,kind,own,override=False,country_data=None,location_data=None):
+def convert(data,kind,own,override=False,country_data=None,location_data=None,my_qth=''):
     records=read_adx(data) if kind=='adx' else read_adi(data)
     lines=[];issues=[];notices=[]
     for number,f in enumerate(records,1):
@@ -167,6 +167,14 @@ def convert(data,kind,own,override=False,country_data=None,location_data=None):
                 his=(grid+' '+his).strip()
             my=get('APP_PSLOG_MY_QTH') or get('MY_CITY_INTL') or get('MY_CITY')
             if not my:my=get('MY_GRIDSQUARE')
+            if my_qth.strip():
+                from my_qth import complete, incomplete, GRID
+                if incomplete(my) and not incomplete(my_qth):
+                    grid=f.get('MY_GRIDSQUARE','').strip()
+                    if GRID.fullmatch(grid) and my.lower() in ('','japan'):
+                        my=get('MY_GRIDSQUARE')
+                    my=complete(my,my_qth)
+                    notices.append(Issue(number,'MY QTHを補完します。',my))
             sent=get('RST_SENT');received=get('RST_RCVD')
             if any(m in mode.upper() for m in ('FT8','FT4','FT2','FREEDV')):
                 sent='+00' if sent in ('0','00','-00','+0') else sent

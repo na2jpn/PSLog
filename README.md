@@ -1,4 +1,4 @@
-# PSLog 1.29
+# PSLog 1.30
 
 Windows版では、eQSL.ccの「選択をArchiveへ」にPCの[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)を使用します。[WebView2Loaderのライセンス](vendor/webview2/LICENSE.txt)・[通知事項](vendor/webview2/NOTICE.txt)
 
@@ -25,6 +25,15 @@ PSLog本体は **GNU GPL v3以降（GPL-3.0-or-later）** で提供します。�
 PSLog is free software licensed under **GPL-3.0-or-later**. Third-party components and reference materials retain their respective licenses and notices. The common license does not relicense third-party works.
 
 Windows配布ZIPにもライセンスを同梱します。Python、PySide6/Qt、PyInstaller、xlrd、pyserial、CTY等の第三者コンポーネント・参照資料の条件は個別に適用されます。
+
+## Ver1.30 の変更
+
+- ADI・ADIF・ADX取込画面に、現在のMY QTHを初期表示する補完欄を追加しました。
+- 「ログ → ログ一括処理 → MY QTH 補完」で交信を選び、GLを残して運用地を一括入力できます。
+- 無線機は起動時に接続しません。保存した設定で「接続」を押したときに接続します。
+- 「ログ検索・編集」の検索結果、対象ファイル数、チェック済み件数と要確認のある件数を色と太字で強調しました。
+- 「＋タブ」にロールコールを追加しました。CALLを入力してEnterで次の局へ進み、開催別のTXTへ記録します。JCC/JCGからHIS QTHを補完できます。
+- 第45回オール埼玉コンテストの2027年版を追加しました。JARL R1.0・R2.0・R2.1で出力できます。
 
 ## Ver1.29 の変更
 

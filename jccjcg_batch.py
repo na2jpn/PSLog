@@ -345,7 +345,7 @@ def collect(repo,paths,own,mode,start='',end='',force=False):
 
 def _edited_bytes(session,changes):
     from log_fields import patched_bytes
-    patches={n:{name:getattr(q,name) for name in ('his_qth','code') if getattr(q,name)!=getattr(session.log.lines[n-1].qso,name)} for n,q in changes.items()}
+    patches={n:{name:getattr(q,name) for name in ('his_qth','my_qth','code') if getattr(q,name)!=getattr(session.log.lines[n-1].qso,name)} for n,q in changes.items()}
     return patched_bytes(session,patches)
 
 

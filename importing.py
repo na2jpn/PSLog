@@ -54,7 +54,7 @@ def merge_qsl_remarks(existing,incoming):
         added.append(mark)
     return result,added
 
-def prepare(repo,source,call,suffix='',all_add=False,exclude_invalid=False,override_station=False,csv_encoding='cp932',csv_timezone='',csv_century=2000):
+def prepare(repo,source,call,suffix='',all_add=False,exclude_invalid=False,override_station=False,csv_encoding='cp932',csv_timezone='',csv_century=2000,my_qth=''):
     call=validate_station(call,suffix);source=Path(source).resolve();snap=Snapshot.read(source)
     if snap.data is None:raise StorageError('入力ファイルが見つかりません。')
     extension=source.suffix.lower();metadata={}
@@ -65,7 +65,7 @@ def prepare(repo,source,call,suffix='',all_add=False,exclude_invalid=False,overr
         from countries import load as load_countries
         assist=validate_preferences(load_settings(repo.root))['location_assist']
         from locations import load as load_locations
-        log,records=convert(snap.data,'adx' if extension=='.adx' else 'adi',call,override_station,load_countries(repo.root) if assist else None,load_locations(repo.root) if assist else None)
+        log,records=convert(snap.data,'adx' if extension=='.adx' else 'adi',call,override_station,load_countries(repo.root) if assist else None,load_locations(repo.root) if assist else None,my_qth=my_qth)
         metadata={'format':'ADIF','records':records,'notices':[{'record':n.line,'reason':n.reason,'detail':n.raw} for n in log.notices]}
     elif extension=='.csv':
         from hamlog_import import convert

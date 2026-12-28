@@ -16,7 +16,8 @@ MAX_STANDARD = 5
 MAX_EASY = 2
 MAX_FREE = 4
 MAX_CONTEST = 6
-MAX_TOTAL = MAX_STANDARD + MAX_EASY + MAX_FREE + MAX_CONTEST
+MAX_ROLLCALL = 6
+MAX_TOTAL = MAX_STANDARD + MAX_EASY + MAX_FREE + MAX_CONTEST + MAX_ROLLCALL
 RECENT_LIMIT = 20
 
 CONTEST_PALETTE = (
@@ -84,7 +85,34 @@ def free_title(call='', kind=''):
     return f'[F]{call}' + (f' {kind}' if kind else '')
 
 
+def rollcall_session(call, day, name='', band='430', mode='FM', my_qth=''):
+    from model import validate_station
+    from input_normalization import date_text
+    date = date_text(day).replace('-', '')
+    name = machine_text(name)
+    if not re.fullmatch(r'[\w-]{0,40}', name):
+        raise ValueError('名称は40文字以内の英数字・日本語・ハイフン・下線で入力してください。')
+    suffix = 'RC-' + date + ('-' + name if name else '')
+    return dict(id=_id(), type='rollcall', call=validate_station(call, suffix),
+                suffix=suffix, band=band or '430', mode=mode or 'FM', my_qth=my_qth)
+
+
+def _normal_rollcall(item):
+    match = re.fullmatch(r'RC-([0-9]{8})(?:-([\w-]{1,40}))?', _text(item.get('suffix')))
+    if not match:
+        return None
+    try:
+        s = rollcall_session(_text(item.get('call')),match[1],match[2] or '',
+                             _text(item.get('band')), _text(item.get('mode')), _text(item.get('my_qth')))
+    except ValueError:
+        return None
+    s['id'] = _text(item.get('id')) or _id()
+    return s
+
+
 def session_title(session):
+    if session.get('type') == 'rollcall':
+        return '[RC]'+session['call']+' '+session['suffix'][3:]
     if session.get('type') == 'contest':
         return session.get('contest_name') or 'CONTEST'
     if session.get('type') == 'easy':
@@ -286,6 +314,9 @@ def restore(settings, now=None):
                     slot=next((n for n in range(1,MAX_FREE+1) if n not in used_free_slots),None)
                 if slot is None:continue
                 s=_normal_free(item,slot);used_free_slots.add(slot);free_count_value+=1
+            elif kind=='rollcall' and sum(x['type']=='rollcall' for x in sessions)<MAX_ROLLCALL:
+                s=_normal_rollcall(item)
+                if not s:continue
             elif kind=='contest' and contest_count < MAX_CONTEST:
                 s=_normal_contest(item,settings,now_ym)
                 if s is None:continue
@@ -319,6 +350,9 @@ def restore(settings, now=None):
                 try:slot=max(1,min(MAX_FREE,int(slot)))
                 except (TypeError,ValueError):slot=1
                 s=_normal_free(item,slot)
+            elif item.get('type')=='rollcall':
+                s=_normal_rollcall(item)
+                if not s:continue
             elif item.get('type')=='contest':
                 s=_normal_contest(item,settings,now_ym)
                 if s is None:continue

@@ -14,7 +14,7 @@ def patched_bytes(session,changes):
         parts=lines[number-1].split('|')
         if len(parts) not in (10,11):raise StorageError('ログの項目数を確認してください。')
         for name,value in updates.items():
-            if name not in ('his_qth','code','remarks'):raise StorageError('一括補正の対象外項目です。')
+            if name not in ('his_qth','my_qth','code','remarks'):raise StorageError('一括補正の対象外項目です。')
             value=str(value)
             if any(c in value for c in '|\r\n') or '\\\\' in value:raise StorageError('項目内に区切り文字を使用できません。')
             index=NAMES.index(name)

@@ -1,4 +1,4 @@
-"""PSLog 1.29 application entry point and main/session UI."""
+"""PSLog 1.30 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess
@@ -27,7 +27,7 @@ from band_stats import band_badge,total_badge
 from search import session_rows,embedded_history_hit,file_identity,Hit
 from free_radio import (FREE_TYPES,radio_values,validate_free_call,validate_model,normalize_free_call,free_path,free_files,free_file_identity,free_models,free_profiles,ensure_free_logbook,FreeQSO)
 from free_search import FreeCriteria,free_search
-from session_state import (MAX_STANDARD,MAX_EASY,MAX_FREE,MAX_CONTEST,RECENT_LIMIT,restore as restore_workspace_state,
+from session_state import (MAX_ROLLCALL,rollcall_session,MAX_STANDARD,MAX_EASY,MAX_FREE,MAX_CONTEST,RECENT_LIMIT,restore as restore_workspace_state,
     standard_session,easy_session,free_session,contest_session,next_standard_slot,next_easy_slot,next_free_slot,contest_colors,session_title,serializable,recent_snapshot,reopen_snapshot,
     clean_contest_name,clean_event_ym,contest_suffix)
 
@@ -377,6 +377,9 @@ class Window(QMainWindow):
         # Contest page is a separate compact workspace, shared by all contest tabs.
         self.contest_scroll=self._build_contest_page();self.page_stack.addWidget(self.contest_scroll)
 
+        from rollcall_ui import RollCallPage
+        self.rollcall=RollCallPage(self.repo)
+        self.page_stack.addWidget(self.rollcall)
         self.session_tabs.currentChanged.connect(self._on_workspace_changed)
         self.session_tabs.tabCloseRequested.connect(self._close_workspace)
         self.session_tabs.middleCloseRequested.connect(self._close_workspace)
@@ -392,7 +395,7 @@ class Window(QMainWindow):
         self._watched_screens=[]
         self.watch_screens()
         self.radio_ui_timer=QTimer(self);self.radio_ui_timer.timeout.connect(self._refresh_radio_ui);self.radio_ui_timer.start(350)
-        self.radio_manager.configure(self.settings);self._update_radio_autoset_ui()
+        self._update_radio_autoset_ui()
 
     def _radio_autoset_changed(self,*_args):
         if getattr(self,'_workspace_loading',False):return
@@ -402,11 +405,11 @@ class Window(QMainWindow):
 
     def _update_radio_autoset_ui(self):
         if not hasattr(self,'radio_rmks1'):return
-        kind=self._active_workspace().get('type');contest=kind=='contest';free=kind=='free'
+        kind=self._active_workspace().get('type');contest=kind=='contest';free=kind in ('free','rollcall')
         self.radio_rmks1.blockSignals(True);self.radio_rmks1.setChecked(False if contest else self._radio_rmks1_pref);self.radio_rmks1.blockSignals(False)
         self.radio_rmks1.setEnabled(not contest and not free);self.radio_rmks2.setEnabled(not free);self.radio_band.setEnabled(not free)
         if free:
-            tip='フリラタブではアマチュア無線機の自動セットを使用しません。'
+            tip='このタブでは無線機の自動セットを使用しません。'
         elif contest:
             tip='コンテストタブではRMKS1（コンテストナンバー）へ周波数を自動追記しません。'
         else:tip=''
@@ -1104,6 +1107,7 @@ class Window(QMainWindow):
 
     def _active_own_text(self):
         kind=self._active_workspace().get('type')
+        if kind=='rollcall':return self._active_workspace()['call']
         if kind=='contest':return self.c_own.text() if hasattr(self,'c_own') else ''
         if kind=='easy':return self.e_own.text() if hasattr(self,'e_own') else ''
         if kind=='free':return self.f_own.text() if hasattr(self,'f_own') else ''
@@ -1160,6 +1164,9 @@ class Window(QMainWindow):
                 band=self.e_band.currentText().strip(),mode=self.easy_mode_value(),my_qth=self.e_my_qth.text(),limited=self.e_limited.isChecked(),rmks2_visible=False)
         elif session.get('type')=='free':
             session.update(call=self.f_own.text().strip(),free_type=self.f_type.currentText(),model=self.f_model.currentText().strip(),my_qth=self.f_my_qth.text())
+        elif session.get('type')=='rollcall':
+            session.update(band=self.rollcall.band.currentText(),mode=self.rollcall.mode.currentText(),
+                           my_qth=self.rollcall.my_qth.text())
         else:
             try:name=clean_contest_name(self.c_name.text())
             except ValueError:name=session.get('contest_name','')
@@ -1206,6 +1213,11 @@ class Window(QMainWindow):
                 else:
                     self.free_entry.setEnabled(False);self.f_path.setText('自局コールサイン・種類をSETしてください');self.f_table.setRowCount(0)
                 if not initial:self.f_call.setFocus()
+            elif session.get('type')=='rollcall':
+                self.page_stack.setCurrentWidget(self.rollcall)
+                self.station=(session['call'],session['suffix'])
+                self.rollcall.activate(session)
+                self._update_current_log_buttons()
             else:
                 self.page_stack.setCurrentWidget(self.contest_scroll)
                 self.c_own.setText(session.get('call',''));self.c_name.setText(session.get('contest_name',''))
@@ -1224,6 +1236,7 @@ class Window(QMainWindow):
         finally:
             self._workspace_loading=False
         self._update_session_tab_appearance()
+        self._update_radio_autoset_ui()
 
     def _on_workspace_changed(self,index):
         if self._workspace_switching or index<0 or index>=len(self.workspace_sessions) or index==self.active_workspace_index:return
@@ -1266,6 +1279,9 @@ class Window(QMainWindow):
         a_easy=menu.addAction('EASYタブを追加');a_easy.triggered.connect(self._add_easy_workspace);a_easy.setEnabled(self._easy_workspace_count()<MAX_EASY)
         a_free=menu.addAction('フリラタブを追加…');a_free.triggered.connect(self._add_free_workspace);a_free.setEnabled(self._free_workspace_count()<MAX_FREE)
         a_contest=menu.addAction('コンテストタブを追加…');a_contest.triggered.connect(self._add_contest_workspace)
+        roll=menu.addAction('ロールコールタブを追加…')
+        roll.triggered.connect(self._add_rollcall_workspace)
+        roll.setEnabled(sum(s['type']=='rollcall' for s in self.workspace_sessions)<MAX_ROLLCALL)
         if self.recent_workspace_sessions:
             recent=menu.addMenu('最近閉じたタブ20件')
             for position,session in enumerate(self.recent_workspace_sessions):
@@ -1377,6 +1393,50 @@ class Window(QMainWindow):
         self.workspace_sessions.append(free_session(slot,p['call'],p['kind'],p['model'],''));self.active_workspace_index=len(self.workspace_sessions)-1
         self._rebuild_session_tabs();self._load_workspace(self.active_workspace_index);self._persist_workspace_quiet()
 
+    def _add_rollcall_workspace(self):
+        base=self._inherit_workspace_values()
+        dialog=QDialog(self)
+        dialog.setWindowTitle('ロールコールタブを追加')
+        layout=QGridLayout(dialog)
+        call=QLineEdit(base['call'])
+        day=QLineEdit(now_jst().strftime('%Y%m%d'))
+        name=QLineEdit()
+        name.setPlaceholderText('例　朝の部')
+        for row,(label,field) in enumerate([('自局コールサイン',call),('開催日（YYYYMMDD）',day),('名称（任意）',name)]):
+            layout.addWidget(QLabel(label),row,0)
+            layout.addWidget(field,row,1)
+        layout.addWidget(QLabel('同じ自局・開催日・名称なら前の記録を開きます。\n同日に複数回行う場合は名称を分けてください。'),3,0,1,2)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons,4,0,1,2)
+        while dialog.exec()==QDialog.DialogCode.Accepted:
+            try:
+                session=rollcall_session(call.text(),day.text(),name.text(),base['band'],base['mode'],base['my_qth'])
+            except ValueError as exc:
+                QMessageBox.warning(dialog,'入力確認',str(exc))
+                continue
+            self._open_rollcall(session)
+            return
+
+    def _open_rollcall(self,session):
+        self._save_active_workspace_state()
+        existing=[(i,s) for i,s in enumerate(self.workspace_sessions) if s['type']=='rollcall']
+        for i,s in existing:
+            if s['call']==session['call'] and s['suffix'].casefold()==session['suffix'].casefold():
+                self.session_tabs.setCurrentIndex(i)
+                return
+        if len(existing)>=MAX_ROLLCALL:
+            QMessageBox.information(self,'タブ追加',f'ロールコールタブは最大{MAX_ROLLCALL}個です。')
+            return
+        self.recent_workspace_sessions[:]=[s for s in self.recent_workspace_sessions
+            if not (s['type']=='rollcall' and s['call']==session['call'] and s['suffix']==session['suffix'])]
+        self.workspace_sessions.append(session)
+        self.active_workspace_index=len(self.workspace_sessions)-1
+        self._rebuild_session_tabs()
+        self._load_workspace(self.active_workspace_index)
+        self._persist_workspace_quiet()
+
     def _add_contest_workspace(self):
         _,contest_count=self._workspace_counts()
         if contest_count>=MAX_CONTEST:
@@ -1432,6 +1492,9 @@ class Window(QMainWindow):
             slot=next_free_slot(self.workspace_sessions)
             if slot is None:self._show_workspace_limit_message('free');return
             candidate['slot']=slot
+        elif candidate.get('type')=='rollcall':
+            self._open_rollcall(candidate)
+            return
         elif candidate.get('type')=='contest':
             if contest_count>=MAX_CONTEST:
                 self._show_workspace_limit_message('contest');return
@@ -1442,7 +1505,7 @@ class Window(QMainWindow):
     def _persist_workspace_quiet(self):
         try:self.persist_settings()
         except (StorageError,OSError,ValueError) as e:
-            kind=self._active_workspace().get('type');target=self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
+            kind=self._active_workspace().get('type');target=self.rollcall.status if kind=='rollcall' else self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
             target.setText('タブ状態の保存に失敗しました: '+str(e))
 
     def _country_hint(self,call):
@@ -1714,7 +1777,7 @@ class Window(QMainWindow):
     def tick(self):self.clock.setText(now_jst().strftime('%Y-%m-%d %H:%M:%S JST'))
     def _visible_status(self):
         kind=self._active_workspace().get('type')
-        return self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
+        return self.rollcall.status if kind=='rollcall' else self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
     def menus(self):
         self.menu_refs=[];self.action_refs=[];self.submenu_actions=[]
         tool_groups={
@@ -1752,6 +1815,7 @@ class Window(QMainWindow):
                 if name=='ログ' and item=='ログ一括処理':
                     batch_menu=menu.addMenu(item);self.menu_refs.append(batch_menu)
                     action=batch_menu.addAction('HIS QTH作成…');action.triggered.connect(self.open_his_qth_batch);self.action_refs.append(action)
+                    action=batch_menu.addAction('MY QTH 補完…');action.triggered.connect(self.open_my_qth_batch);self.action_refs.append(action)
                     action=batch_menu.addAction('JCC/JCG…');action.triggered.connect(self.open_jccjcg_batch);self.action_refs.append(action)
                     continue
                 if item=='特殊なエクスポート':
@@ -1831,7 +1895,8 @@ class Window(QMainWindow):
         self.repo.backup_keep=self.settings['backup_keep']
         self.location_on.setChecked(self.settings['location_assist'])
         for key in ('keep_band','keep_mode','auto_rst'):getattr(self,key).setChecked(self.settings[key])
-        self.radio_manager.configure(self.settings);self._refresh_radio_ui()
+        if self.radio_manager.is_running():self.radio_manager.configure(self.settings)
+        self._refresh_radio_ui()
     def open_settings(self):
         from settings_ui import SettingsDialog
         SettingsDialog(self.current_settings(),self.apply_preferences,self,repo=self.repo).exec()
@@ -2041,6 +2106,17 @@ class Window(QMainWindow):
         dialog=DxccCheckDialog(self.repo,self)
         dialog.exec()
         self.reload_logs()
+    def current_my_qth(self):
+        self._save_active_workspace_state()
+        active=self._active_workspace()
+        return self.settings.get('my_qth','') if active['type']=='free' else active.get('my_qth','')
+
+    def open_my_qth_batch(self):
+        from my_qth_ui import MyQthDialog
+        dialog=MyQthDialog(self.repo,self.station[0] if self.station else '',self.current_my_qth(),self)
+        dialog.exec()
+        if dialog.saved:self.reload_logs()
+
     def open_his_qth_batch(self):
         from his_qth_batch_ui import HisQthBatchDialog
         dialog=HisQthBatchDialog(self.repo,self.station[0] if self.station else '',self)
@@ -2102,7 +2178,7 @@ class Window(QMainWindow):
         dialog.exec()
     def open_import(self):
         from import_ui import ImportDialog
-        dialog=ImportDialog(self.repo,self.station[0] if self.station else '',self)
+        dialog=ImportDialog(self.repo,self.station[0] if self.station else '',self,my_qth=self.current_my_qth())
         dialog.logs_changed.connect(self.reload_logs)
         dialog.exec()
     def open_restore(self):
@@ -2160,7 +2236,7 @@ class Window(QMainWindow):
     def open_search(self):
         from search_ui import SearchDialog
         kind=self._active_workspace().get('type')
-        own=(self.station[0] if self.station else self._active_own_text()) if kind in ('standard','easy','contest') else ''
+        own=(self.station[0] if self.station else self._active_own_text()) if kind in ('standard','easy','contest','rollcall') else ''
         dialog=SearchDialog(self.repo,own,self)
         dialog.logs_changed.connect(self.reload_logs)
         dialog.exec()
@@ -2241,6 +2317,7 @@ class Window(QMainWindow):
         self._rebuild_session_tabs();self._load_workspace(self.active_workspace_index);self._persist_workspace_quiet()
     def reload_logs(self):
         kind=self._active_workspace().get('type')
+        if kind=='rollcall':self.rollcall.reload();return
         if kind=='contest':self.reload_contest_logs();return
         if kind=='easy':self.reload_easy_logs();return
         if kind=='free':self.reload_free_logs();return

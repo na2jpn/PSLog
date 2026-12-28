@@ -1,4 +1,4 @@
-# Windows配布準備 — PSLog 1.29
+# Windows配布準備 — PSLog 1.30
 
 Python 64bit / PySide6 6.8.3 / PyInstaller 6.16.0。必要な依存関係は事前に `pip install -r requirements.txt` で揃えてください。ビルドスクリプトは自動インストールしません。
 
@@ -49,7 +49,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\windows.ps1 -Sign -Cer
 
 スクリプトは依存関係確認、全テスト、EXE生成、実EXEの自己確認、署名（指定時）・検証、配布ZIP作成の順で実行します。
 
-出力: `release/PSLog_1.25_Windows_<timestamp>.zip`
+出力: `release/PSLog_1.30_Windows_<timestamp>.zip`
 
 既存のreleaseや個人データは消去しません。Windowsのファイルプロパティで本体・更新用EXEのデジタル署名と詳細情報を確認してください。署名なしの開発ビルドと、証明書を使う公開ビルドの両方をWindowsで確認する必要があります。
 
@@ -59,17 +59,17 @@ SignToolの仕様: https://learn.microsoft.com/en-us/windows/win32/seccrypto/sig
 
 以下は旧版から継承する実機確認項目です。
 
-# Windows配布準備 — PSLog 1.17
+# Windows配布準備 — PSLog 1.30
 
 ## ビルド前
 
 1. `pip install -r requirements.txt` を実行し、PySide6 / PyInstaller / pyserial等を揃える。
-2. `storage.VERSION` が `1.17` であることを確認。
-3. `meta/UPDATE_HISTORY.txt` の先頭がVer1.17であることを確認。
+2. `storage.VERSION` が `1.30` であることを確認。
+3. `meta/UPDATE_HISTORY.txt` の先頭がVer1.30であることを確認。
 4. `python -m unittest discover` を実行し、Windows GUIテストを含め確認。
 5. `powershell -ExecutionPolicy Bypass -File .\windows.ps1` でビルド。
 
-配布ZIP名は `storage.VERSION` から自動取得し、`PSLog_1.17_Windows_<timestamp>.zip` となります。
+配布ZIP名は `storage.VERSION` から自動取得し、`PSLog_1.30_Windows_<timestamp>.zip` となります。
 
 ## Ver1.16追加依存
 
@@ -79,7 +79,9 @@ SignToolの仕様: https://learn.microsoft.com/en-us/windows/win32/seccrypto/sig
 
 ## Windows実機重点
 
-- CI-V: 接続/切断、起動時自動接続、周波数追従、無線機未接続時もPSLog継続。
+- ロールコールで連続入力、開催別TXTへの保存、再起動後の表示を確認。テスト用ログでMY QTH補完とバックアップ、オール埼玉2027の提出プレビューを確認。
+
+- CI-V: 接続/切断、保存済みでも起動直後は未接続、周波数追従、無線機未接続時もPSLog継続。
 - Hamlib: rigctld起動/終了、Model ID、周波数追従。
 - 自動セット: 標準/EASY/コンテスト、RMKS1/RMKS2/Band、MODE不変、フリラ非適用。
 - 仮想COM: OFF初期値。物理COM8なら外部COM208/内部COM209、競合時COM308/309等。作成/削除時だけUAC、通常終了では常設ペアを削除しない。外部ソフト双方向CI-Vと中継中の周波数追従を確認する。
@@ -87,7 +89,7 @@ SignToolの仕様: https://learn.microsoft.com/en-us/windows/win32/seccrypto/sig
 
 Ver1.15の1-ZIP updater構造と利用者データ保護も従来どおり確認します。
 
-## Ver1.17のWindows確認
+## Ver1.30のWindows確認
 
 - コンテスト欄が左：自分／右：相手になり、記録後も自分の番号を保持。複数コンテストタブ、並べ替え、再起動で混在しない。
 - 周波数RMKS2自動セットON/OFFで自分の番号を消さず、相手の番号へ周波数を書かない。

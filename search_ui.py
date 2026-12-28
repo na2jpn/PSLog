@@ -539,11 +539,15 @@ class SearchDialog(QDialog):
             count_text=f'{total:,}件中 {len(shown):,}件表示（最大表示件数 {limit:,}）'
         else:
             count_text=f'{total:,}件'
-        self.search_status_base=f'{count_text} / 対象{result.files}ファイル　要確認{len(result.problems)}件。一覧内をスクロールできます。'
+        issues=f'要確認{len(result.problems)}件'
+        if result.problems:issues=f'<b style="color:#b3261e">{issues}</b>'
+        self.search_status_base=(f'<b style="color:#1757a5">{count_text}</b> / '
+                                 f'<b style="color:#186438">対象{result.files}ファイル</b>　'
+                                 f'{issues}。一覧内をスクロールできます。')
         self._update_search_status()
         if result.problems:self.problems.setPlainText('\n'.join(result.problems));self.problems.show()
     def _update_search_status(self):
-        note=f' 下部の削除・POTA・SOTA・QSOパーティー・コンテスト提出・エクスポートは、一覧に表示中のチェック済み {len(self.model.checked_hits()):,}件だけを対象にします。' if self.model.hits else ''
+        note=f' 下部の削除・POTA・SOTA・QSOパーティー・コンテスト提出・エクスポートは、一覧に表示中の<b style="color:#1757a5">チェック済み {len(self.model.checked_hits()):,}件</b>だけを対象にします。' if self.model.hits else ''
         self.status.setText(self.search_status_base+note)
     def finish_operation(self,dialog):
         dialog.exec()

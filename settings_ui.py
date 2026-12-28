@@ -18,7 +18,7 @@ class SettingsDialog(QDialog):
         text=QLabel('SSB / FM / AM：59　　CW / RTTY：599\nSSTV：595　　FT8 / FT4 / FT2：-01　　FreeDV：+00\nサブモードを含む表記にも適用します。\n\nコールサイン・MY QTHは直近の入力値を引き継ぎます。\n所在地は確認済みの表記と、ログ由来の未確認候補を区別します。');text.setWordWrap(True);form.addWidget(text);form.addStretch()
 
         radio_page=QWidget();radio_root=QVBoxLayout(radio_page);tabs.addTab(radio_page,'無線機設定')
-        radio_intro=QLabel('PSLogは無線機を1台接続し、周波数情報を取得します。通常は無線機・COMポート・通信速度を選ぶだけです。\n設定済みなら起動時に自動接続し、接続できなくてもPSLogのログ機能は通常どおり使用できます。')
+        radio_intro=QLabel('PSLogは無線機を1台接続し、周波数情報を取得します。通常は無線機・COMポート・通信速度を選ぶだけです。\n起動時は未接続です。必要なときに「接続」を押してください。')
         radio_intro.setWordWrap(True);radio_intro.setStyleSheet('color:#55636c;');radio_root.addWidget(radio_intro)
         basic=QGroupBox('無線機');rf=QFormLayout(basic);rf.setVerticalSpacing(8);radio_root.addWidget(basic)
         self.radio_enabled=QCheckBox('無線機接続を使用する');self.radio_enabled.setChecked(self.values['radio_enabled']);rf.addRow(self.radio_enabled)
@@ -42,7 +42,7 @@ class SettingsDialog(QDialog):
         rb.clicked.connect(lambda:self.radio_hamlib_path.setText(QFileDialog.getOpenFileName(self,'rigctld.exeを選択',self.radio_hamlib_path.text() or '', '実行ファイル (*.exe);;すべてのファイル (*)')[0] or self.radio_hamlib_path.text()))
         self.radio_detail_note=QLabel();self.radio_detail_note.setWordWrap(True);self.radio_detail_note.setStyleSheet('color:#55636c;');df.addRow(self.radio_detail_note)
         control_row=QHBoxLayout();self.radio_test=QPushButton('接続テスト');self.radio_test.clicked.connect(self._test_radio);control_row.addWidget(self.radio_test);self.radio_connect=QPushButton('接続');self.radio_connect.clicked.connect(self._toggle_radio_connection);control_row.addWidget(self.radio_connect);self.radio_test_status=QLabel('');self.radio_test_status.setWordWrap(True);control_row.addWidget(self.radio_test_status,1);radio_root.addLayout(control_row)
-        test_note=QLabel('「接続テスト」は設定を保存せず最大10秒だけ確認します。「接続」は現在の設定を保存して通常接続を開始します。切断しても設定は残り、次回起動時は自動接続します。')
+        test_note=QLabel('「接続テスト」は設定を保存せず最大10秒だけ確認します。「接続」は現在の設定を保存して通常接続を開始します。切断しても設定は残り、次回起動時も未接続です。')
         test_note.setWordWrap(True);test_note.setStyleSheet('color:#55636c;');radio_root.addWidget(test_note);radio_root.addStretch(1)
 
         virtual_page=QWidget();virtual_root=QVBoxLayout(virtual_page);tabs.addTab(virtual_page,'仮想COM中継')
@@ -282,6 +282,7 @@ class SettingsDialog(QDialog):
             self.radio_test_status.setText('無線機を選択してください。');return
         try:
             values=validate(values);self.apply_callback(values);self.values=values
+            if manager and not manager.is_running():manager.configure(values)
         except (ValueError,StorageError,OSError) as e:
             self.radio_test_status.setText(str(e));return
         self.radio_test_status.setText('接続中…');self._refresh_connection_status()

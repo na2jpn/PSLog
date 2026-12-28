@@ -12,7 +12,7 @@ from window_geometry import SafeDialog as QDialog
 
 class ImportDialog(QDialog):
     logs_changed=Signal()
-    def __init__(self,repo,own='',parent=None):
+    def __init__(self,repo,own='',parent=None,my_qth=''):
         super().__init__(parent);self.repo=repo;self.plan=None
         self.setWindowTitle('PSLog — ログインポート');self.resize(1100,650);apply_window_tint(self,'import')
         layout=QVBoxLayout(self);split=QSplitter(Qt.Orientation.Horizontal);layout.addWidget(split,1)
@@ -21,6 +21,8 @@ class ImportDialog(QDialog):
         form.addRow('ログファイル',row)
         self.format_label=QLabel('未判定');self.format_label.setStyleSheet('font-weight:600;');form.addRow('ファイル形式',self.format_label)
         self.own=QLineEdit(own);form.addRow('取り込み先の自局',self.own)
+        self.my_qth=QLineEdit(my_qth);self.my_qth.setPlaceholderText('空欄なら補完しません')
+        form.addRow('MY QTH（補完用）',self.my_qth)
         self.suffix=QLineEdit();form.addRow('ファイル名付与文字（任意）',self.suffix)
         self.duplicates=QComboBox();self.duplicates.addItems(['重複は無視する（初期値）','全て追加で扱う']);form.addRow('重複の扱い',self.duplicates)
         self.exclude=QCheckBox('要確認行を除外する');form.addRow(self.exclude)
@@ -36,7 +38,7 @@ class ImportDialog(QDialog):
         self.status=QLabel();self.status.setWordWrap(True);layout.addWidget(self.status)
         row=QHBoxLayout();row.addStretch();self.save_button=button('確認した内容を取り込む…',self.save);row.addWidget(self.save_button);row.addWidget(button('閉じる',self.reject));layout.addLayout(row)
         self.source.textChanged.connect(self.source_changed)
-        for e in (self.own,self.suffix):e.textChanged.connect(self.invalidate)
+        for e in (self.own,self.suffix,self.my_qth):e.textChanged.connect(self.invalidate)
         self.duplicates.currentIndexChanged.connect(self.invalidate);self.exclude.toggled.connect(self.invalidate);self.sections.toggled.connect(self.invalidate);self.override.toggled.connect(self.invalidate);self.conversions.toggled.connect(self.update_enabled)
         for combo in (self.csv_encoding,self.csv_timezone,self.csv_century):combo.currentIndexChanged.connect(self.invalidate)
         self.update_format_ui();self.invalidate()
@@ -53,12 +55,13 @@ class ImportDialog(QDialog):
         kind,name=self.source_format();self.format_label.setText(name)
         self.sections.setVisible(kind=='pslog')
         self.override.setVisible(kind=='adif')
+        self.set_row_visible(self.my_qth,kind=='adif')
         for w in (self.csv_encoding,self.csv_timezone,self.csv_century):self.set_row_visible(w,kind=='csv')
         self.conversions.setVisible(kind in ('adif','csv'))
         if kind=='pslog':
             text='PSログTXTとして読み込みます。DATEの年で保存先を振り分けます。日時はJSTです。\n自局は交信行にないため、画面の「取り込み先の自局」を使います。'
         elif kind=='adif':
-            text='ADIFとして読み込みます。UTC日時はJSTへ変換します。ADIF内の自局と画面指定が異なる場合は確認します。'
+            text='MY QTHが空欄・Japan・GLのみ（GLとJapanの併記を含む）の場合に補完します。運用地を確認してください。\nADIFとして読み込みます。UTC日時はJSTへ変換します。ADIF内の自局と画面指定が異なる場合は確認します。'
         elif kind=='csv':
             text='HAMLOG CSVとして読み込みます。CSV文字コード・J/Uなし時刻・2桁年の扱いを指定してください。'
         else:
@@ -75,12 +78,17 @@ class ImportDialog(QDialog):
         if p:self.source.setText(p)
     def preview(self):
         self.invalidate();self.status.clear()
-        try:self.plan=prepare(self.repo,self.source.text(),self.own.text(),self.suffix.text(),self.duplicates.currentIndex()==1,self.exclude.isChecked(),self.override.isChecked(),['cp932','utf-8-sig'][self.csv_encoding.currentIndex()],['','JST','UTC'][self.csv_timezone.currentIndex()],[2000,1900][self.csv_century.currentIndex()])
+        try:self.plan=prepare(self.repo,self.source.text(),self.own.text(),self.suffix.text(),self.duplicates.currentIndex()==1,self.exclude.isChecked(),self.override.isChecked(),['cp932','utf-8-sig'][self.csv_encoding.currentIndex()],['','JST','UTC'][self.csv_timezone.currentIndex()],[2000,1900][self.csv_century.currentIndex()],my_qth=self.my_qth.text())
         except (StorageError,OSError,ValueError) as e:self.status.setText(str(e));return
         p=self.plan;count=sum(len(t['records']) for t in p.targets.values());skipped=sum(t['skipped'] for t in p.targets.values());dupes=sum(len(t.get('duplicates',[])) for t in p.targets.values());qsl_merges=sum(len(t.get('merges',{})) for t in p.targets.values())
         _,detected=self.source_format();fmt=p.metadata.get('format',detected) if p.metadata else detected
         duplicate_action=(f'{skipped:,}件を除外' if not p.all_add else f'{dupes:,}件も追加対象')
         lines=[f'形式: {fmt}',f'入力: {p.source}',f'自局: {p.call}',f'読取: {len(p.log.records):,}交信 / 追加予定: {count:,} / 重複候補: {dupes:,}（{duplicate_action}） / 既存QSLマージ予定: {qsl_merges:,}',f'要確認行: {len(p.log.issues)}','']
+        if fmt=='ADIF':
+            lines.append('MY QTH補完用: '+(self.my_qth.text().strip() or '指定なし'))
+            from my_qth import incomplete
+            if self.my_qth.text().strip() and incomplete(self.my_qth.text()):
+                lines.append('市区町村などが未指定のためMY QTHを補完しません。')
         for path,t in sorted(p.targets.items()):
             lines.extend([str(path),f"  追加予定 {len(t['records']):,} / 重複候補 {len(t.get('duplicates',[])):,} / 重複除外 {t['skipped']:,} / 既存QSLマージ {len(t.get('merges',{})):,}"])
         duplicate_rows=[]
