@@ -44,8 +44,8 @@ class SessionTabsGuiTests(unittest.TestCase):
             self.assertEqual(w.c_name.text(),'AADX')
             self.assertTrue(w.c_limited.isChecked())
             self.assertEqual(w.c_sent.text(),'599');self.assertEqual(w.c_received.text(),'599')
-            w.c_call.setText('JA1AAA');w.contest_start_qso();w.c_exchange.setText('001');w.contest_record()
-            path=Path(tmp)/'logbook/2026_JH1HST_AADX202609.txt'
+            w.c_call.setText('JA1AAA');w.contest_start_qso();year=w.c_date.text()[:4];w.c_exchange.setText('001');w.contest_record()
+            path=Path(tmp)/f'logbook/{year}_JH1HST_AADX202609.txt'
             self.assertTrue(path.is_file())
             rows=[q for _,q in parse(path.read_bytes()).records]
             self.assertEqual(len(rows),1);self.assertEqual(rows[0].remarks,'001')
@@ -60,10 +60,10 @@ class SessionTabsGuiTests(unittest.TestCase):
             s=contest_session('AADX','202609','JH1HST','14','CW','Japan')
             w.workspace_sessions.append(s);w.active_workspace_index=1
             w._rebuild_session_tabs();w._load_workspace(1)
-            w.c_call.setText('JA1AAA');w.contest_start_qso();w.c_exchange.clear()
+            w.c_call.setText('JA1AAA');w.contest_start_qso();year=w.c_date.text()[:4];w.c_exchange.clear()
             with patch('main.QMessageBox.exec',return_value=QMessageBox.StandardButton.No):
                 w.contest_record()
-            path=Path(tmp)/'logbook/2026_JH1HST_AADX202609.txt'
+            path=Path(tmp)/f'logbook/{year}_JH1HST_AADX202609.txt'
             self.assertFalse(path.exists())
             self.assertIn('未入力',w.c_status.text())
             with patch('main.QMessageBox.exec',return_value=QMessageBox.StandardButton.Yes):

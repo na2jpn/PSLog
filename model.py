@@ -24,12 +24,13 @@ def validate_station(call, suffix):
 
 def mode_family(mode):
     mode = mode.upper()
+    if mode.strip().split(' ',1)[0] in ('D-STAR','DSTAR'):return 'DSTAR'
     for family in ('FREEDV','FT8','FT4','FT2','RTTY','SSTV','SSB','CW','FM','AM'):
         if family in mode: return family
     return None
 
 def default_rst(mode):
-    return {'SSB':'59','FM':'59','AM':'59','CW':'599','RTTY':'599','SSTV':'595',
+    return {'DSTAR':'59','SSB':'59','FM':'59','AM':'59','CW':'599','RTTY':'599','SSTV':'595',
             'FT8':'-01','FT4':'-01','FT2':'-01','FREEDV':'+00'}.get(mode_family(mode))
 
 @dataclass

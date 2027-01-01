@@ -1,4 +1,4 @@
-# PSLog 1.30
+# PSLog 1.31
 
 Windows版では、eQSL.ccの「選択をArchiveへ」にPCの[Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)を使用します。[WebView2Loaderのライセンス](vendor/webview2/LICENSE.txt)・[通知事項](vendor/webview2/NOTICE.txt)
 
@@ -25,6 +25,13 @@ PSLog本体は **GNU GPL v3以降（GPL-3.0-or-later）** で提供します。�
 PSLog is free software licensed under **GPL-3.0-or-later**. Third-party components and reference materials retain their respective licenses and notices. The common license does not relicense third-party works.
 
 Windows配布ZIPにもライセンスを同梱します。Python、PySide6/Qt、PyInstaller、xlrd、pyserial、CTY等の第三者コンポーネント・参照資料の条件は個別に適用されます。
+
+## Ver1.31 の変更
+
+- 「＋タブ」に「NYP（QSOパーティ）タブを追加…」を新設しました。自局・自分の名前・MY QTHで開始できます。従来のNYP 2027タブとログはそのまま引き継ぎます。
+- 標準・EASY・コンテストのModeにD-STARを追加しました。初期レポートは59です。ログ検索ではDSTAR表記でも見つかります。
+- 第44回関東UHFコンテストの個人局13種目に対応しました。D-STARはシンプレックスの確認後にDVとして集計します。JARL R1.0・R2.1で出力できます。
+- 第46回オール釧根コンテストの2027年版を追加しました。個人局・社団局の16種目をJARL R1.0で出力できます。2026年版も引き続き選択できます。
 
 ## Ver1.30 の変更
 

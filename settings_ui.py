@@ -15,7 +15,7 @@ class SettingsDialog(QDialog):
         input_page=QWidget();form=QVBoxLayout(input_page);tabs.addTab(input_page,'入力補助')
         for key,label in [('keep_band','新しい交信でもBANDを維持する'),('keep_mode','新しい交信でもMODEを維持する'),('auto_rst','モードに応じてRSTを自動入力する'),('confirm_record','記録前の確認を表示する'),('location_assist','所在地の入力補助を使う')]:
             cb=QCheckBox(label);cb.setChecked(self.values[key]);self.checks[key]=cb;form.addWidget(cb)
-        text=QLabel('SSB / FM / AM：59　　CW / RTTY：599\nSSTV：595　　FT8 / FT4 / FT2：-01　　FreeDV：+00\nサブモードを含む表記にも適用します。\n\nコールサイン・MY QTHは直近の入力値を引き継ぎます。\n所在地は確認済みの表記と、ログ由来の未確認候補を区別します。');text.setWordWrap(True);form.addWidget(text);form.addStretch()
+        text=QLabel('SSB / FM / AM / D-STAR：59　　CW / RTTY：599\nSSTV：595　　FT8 / FT4 / FT2：-01　　FreeDV：+00\nサブモードを含む表記にも適用します。\n\nコールサイン・MY QTHは直近の入力値を引き継ぎます。\n所在地は確認済みの表記と、ログ由来の未確認候補を区別します。');text.setWordWrap(True);form.addWidget(text);form.addStretch()
 
         radio_page=QWidget();radio_root=QVBoxLayout(radio_page);tabs.addTab(radio_page,'無線機設定')
         radio_intro=QLabel('PSLogは無線機を1台接続し、周波数情報を取得します。通常は無線機・COMポート・通信速度を選ぶだけです。\n起動時は未接続です。必要なときに「接続」を押してください。')

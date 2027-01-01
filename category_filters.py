@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-PHONE_MODES={'SSB','AM','FM','DV','DSTAR','DMR','FREEDV','C4FM'}
+PHONE_MODES={'SSB','AM','FM','DV','DSTAR','D-STAR','DMR','FREEDV','C4FM'}
 DIGITAL_MODES={'RTTY','FT8','FT4','FT2','PSK31','PSK','JT65','JT9','MFSK','PACKET','DIGITAL'}
 
 

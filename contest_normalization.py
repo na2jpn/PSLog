@@ -19,7 +19,11 @@ def values(event,band,mode):
     # Matching is exact after case/edge-space normalization: 10G is never
     # guessed to mean 10.1G or 10.4G, and DV is not inferred from FreeDV.
     b=str(band).strip().upper();m=str(mode).strip().upper()
-    return spec.get('bands',{}).get(b,b),spec.get('modes',{}).get(m,m)
+    aliases=spec.get('modes',{})
+    if m=='D-STAR' and m not in aliases and (
+            'DSTAR' in aliases or any('DSTAR' in c['modes'] for c in event.get('categories',[]))):
+        m='DSTAR'
+    return spec.get('bands',{}).get(b,b),aliases.get(m,m)
 
 def mode_family(event,mode):
     from contest_rules import family

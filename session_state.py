@@ -17,7 +17,8 @@ MAX_EASY = 2
 MAX_FREE = 4
 MAX_CONTEST = 6
 MAX_ROLLCALL = 6
-MAX_TOTAL = MAX_STANDARD + MAX_EASY + MAX_FREE + MAX_CONTEST + MAX_ROLLCALL
+MAX_NYP = 6
+MAX_TOTAL = MAX_STANDARD + MAX_EASY + MAX_FREE + MAX_CONTEST + MAX_ROLLCALL + MAX_NYP
 RECENT_LIMIT = 20
 
 CONTEST_PALETTE = (
@@ -110,7 +111,14 @@ def _normal_rollcall(item):
     return s
 
 
+def is_nyp_log(name, ym):
+    # Both suffixes were selectable before v1.31. Keep the exact old name.
+    return name.upper() in ('NYP', 'NYP2027') and ym == '202701'
+
+
 def session_title(session):
+    if session.get('type') == 'nyp':
+        return 'NYP 2027'
     if session.get('type') == 'rollcall':
         return '[RC]'+session['call']+' '+session['suffix'][3:]
     if session.get('type') == 'contest':
@@ -159,11 +167,11 @@ def free_session(slot, call='', free_type='DCR', model='', my_qth=''):
     }
 
 def contest_session(name, event_ym, call='', band='7', mode='SSB', my_qth=''):
+    name, event_ym = clean_contest_name(name), clean_event_ym(event_ym)
     return {
-        'id':_id(), 'type':'contest',
+        'id':_id(), 'type':'nyp' if is_nyp_log(name,event_ym) else 'contest',
         'call':machine_text(call,upper=True),
-        'contest_name':clean_contest_name(name),
-        'event_ym':clean_event_ym(event_ym),
+        'contest_name':name, 'event_ym':event_ym,
         'band':machine_text(band or '7'), 'mode':machine_text(mode or 'SSB',upper=True),
         'my_qth':str(my_qth or ''), 'limited':True, 'own_exchange':'',
         **normal_number_state({}),
@@ -275,7 +283,8 @@ def _normal_contest(raw, fallback, now_ym):
     s['id']=_text(raw.get('id')) or _id()
     s['limited']=bool(raw.get('limited',True))
     s['own_exchange']=machine_text(_text(raw.get('own_exchange')),upper=True)
-    s.update(normal_number_state(raw))
+    if raw.get('type')=='nyp' and s['type']!='nyp':return None
+    if s['type']=='contest':s.update(normal_number_state(raw))
     return s
 
 
@@ -317,10 +326,14 @@ def restore(settings, now=None):
             elif kind=='rollcall' and sum(x['type']=='rollcall' for x in sessions)<MAX_ROLLCALL:
                 s=_normal_rollcall(item)
                 if not s:continue
-            elif kind=='contest' and contest_count < MAX_CONTEST:
+            elif kind in ('contest','nyp'):
                 s=_normal_contest(item,settings,now_ym)
                 if s is None:continue
-                contest_count+=1
+                if s['type']=='nyp':
+                    if sum(x['type']=='nyp' for x in sessions)>=MAX_NYP:continue
+                else:
+                    if contest_count>=MAX_CONTEST:continue
+                    contest_count+=1
             else:continue
             if s['id'] in used_ids:s['id']=_id()
             used_ids.add(s['id']);sessions.append(s)
@@ -353,7 +366,7 @@ def restore(settings, now=None):
             elif item.get('type')=='rollcall':
                 s=_normal_rollcall(item)
                 if not s:continue
-            elif item.get('type')=='contest':
+            elif item.get('type') in ('contest','nyp'):
                 s=_normal_contest(item,settings,now_ym)
                 if s is None:continue
             else:continue

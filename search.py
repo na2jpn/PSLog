@@ -208,6 +208,7 @@ def delete_hits(repo, hits):
 
 def search(repo, criteria):
     criteria.validate()
+    mode_query = criteria.mode.casefold()
     own = validate_station(criteria.own,'')
     start_key = _time_prefix_bound(criteria.start, False)
     end_key = _time_prefix_bound(criteria.end, True)
@@ -238,7 +239,8 @@ def search(repo, criteria):
                 actual_code=jccjcg_code(q.code).casefold()
                 if wanted not in actual_code: continue
             if criteria.band and criteria.band != q.band: continue
-            if criteria.mode.casefold() not in q.mode.casefold(): continue
+            mode = q.mode.casefold()
+            if mode_query not in mode and mode_query.replace('d-star','dstar') not in mode.replace('d-star','dstar'): continue
             hits.append(Hit(session,session.snapshot,line,session.log.lines[line-1].raw,replace(q),actual))
     # Deterministic ties: pathname and original line. No arbitrary result cap.
     hits.sort(key=lambda h:(h.qso.date,h.qso.time,h.path.name,h.line),reverse=True)

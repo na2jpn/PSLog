@@ -1,4 +1,4 @@
-"""PSLog 1.30 application entry point and main/session UI."""
+"""PSLog 1.31 application entry point and main/session UI."""
 import sys
 import ctypes
 import subprocess
@@ -27,7 +27,7 @@ from band_stats import band_badge,total_badge
 from search import session_rows,embedded_history_hit,file_identity,Hit
 from free_radio import (FREE_TYPES,radio_values,validate_free_call,validate_model,normalize_free_call,free_path,free_files,free_file_identity,free_models,free_profiles,ensure_free_logbook,FreeQSO)
 from free_search import FreeCriteria,free_search
-from session_state import (MAX_ROLLCALL,rollcall_session,MAX_STANDARD,MAX_EASY,MAX_FREE,MAX_CONTEST,RECENT_LIMIT,restore as restore_workspace_state,
+from session_state import (MAX_NYP,is_nyp_log,MAX_ROLLCALL,rollcall_session,MAX_STANDARD,MAX_EASY,MAX_FREE,MAX_CONTEST,RECENT_LIMIT,restore as restore_workspace_state,
     standard_session,easy_session,free_session,contest_session,next_standard_slot,next_easy_slot,next_free_slot,contest_colors,session_title,serializable,recent_snapshot,reopen_snapshot,
     clean_contest_name,clean_event_ym,contest_suffix)
 
@@ -276,7 +276,7 @@ class Window(QMainWindow):
             ('my_qth','My QTH',8,0,4),('remarks','RMKS',10,0,4)]:
             e=QComboBox() if key in ('band','mode') else QLineEdit()
             if isinstance(e,QComboBox):
-                e.setEditable(True); e.addItems(['0.135','0.475','1.8','3.5','7','10','14','18','21','24','28','50','144','430','1200','2400','5600','10000'] if key=='band' else ['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV']); e.setCurrentText('7' if key=='band' else 'FT8')
+                e.setEditable(True); e.addItems(['0.135','0.475','1.8','3.5','7','10','14','18','21','24','28','50','144','430','1200','2400','5600','10000'] if key=='band' else ['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV','D-STAR']); e.setCurrentText('7' if key=='band' else 'FT8')
             self.fields[key]=e
             if key=='mode':
                 mode_label=QWidget(); mode_label_row=QHBoxLayout(mode_label); mode_label_row.setContentsMargins(0,0,0,0); mode_label_row.setSpacing(8)
@@ -399,21 +399,23 @@ class Window(QMainWindow):
 
     def _radio_autoset_changed(self,*_args):
         if getattr(self,'_workspace_loading',False):return
-        if self.sender() is self.radio_rmks1 and self._active_workspace().get('type')!='contest':self._radio_rmks1_pref=self.radio_rmks1.isChecked()
+        if self.sender() is self.radio_rmks1 and self._active_workspace().get('type') not in ('contest','nyp'):self._radio_rmks1_pref=self.radio_rmks1.isChecked()
         try:self.persist_settings()
         except (StorageError,OSError,ValueError):pass
 
     def _update_radio_autoset_ui(self):
         if not hasattr(self,'radio_rmks1'):return
-        kind=self._active_workspace().get('type');contest=kind=='contest';free=kind in ('free','rollcall')
+        kind=self._active_workspace().get('type');contest=kind in ('contest','nyp');free=kind in ('free','rollcall')
         self.radio_rmks1.blockSignals(True);self.radio_rmks1.setChecked(False if contest else self._radio_rmks1_pref);self.radio_rmks1.blockSignals(False)
-        self.radio_rmks1.setEnabled(not contest and not free);self.radio_rmks2.setEnabled(not free);self.radio_band.setEnabled(not free)
-        if free:
+        self.radio_rmks1.setEnabled(not contest and not free);self.radio_rmks2.setEnabled(not free and kind!='nyp');self.radio_band.setEnabled(not free)
+        if kind=='nyp':
+            tip='NYPでは交換する名前に周波数を追記しません。'
+        elif free:
             tip='このタブでは無線機の自動セットを使用しません。'
         elif contest:
             tip='コンテストタブではRMKS1（コンテストナンバー）へ周波数を自動追記しません。'
         else:tip=''
-        self.radio_rmks1.setToolTip(tip);self.radio_rmks2.setToolTip(tip if free else '');self.radio_band.setToolTip(tip if free else '')
+        self.radio_rmks1.setToolTip(tip);self.radio_rmks2.setToolTip(tip if free or kind=='nyp' else '');self.radio_band.setToolTip(tip if free or kind=='nyp' else '')
 
     def _refresh_radio_ui(self):
         if not hasattr(self,'radio_frequency'):return
@@ -447,16 +449,16 @@ class Window(QMainWindow):
             if band:
                 if kind=='standard':self.set_text('band',band)
                 elif kind=='easy':self.e_band.setCurrentText(band)
-                elif kind=='contest':self.c_band.setCurrentText(band)
+                elif kind in ('contest','nyp'):self.c_band.setCurrentText(band)
         if kind=='standard':
             if self.radio_rmks1.isChecked():self.fields['remarks'].setText(append_frequency(self.fields['remarks'].text(),freq))
             if self.radio_rmks2.isChecked():self.rmks2.setText(append_frequency(self.rmks2.text(),freq))
         elif kind=='easy':
             if self.radio_rmks1.isChecked():self.e_remarks.setText(append_frequency(self.e_remarks.text(),freq))
             if self.radio_rmks2.isChecked():self._easy_radio_rmks2=append_frequency(self._easy_radio_rmks2,freq)
-        elif kind=='contest':
+        elif kind in ('contest','nyp'):
             # RMKS1 is the contest exchange/number and is deliberately untouched.
-            if self.radio_rmks2.isChecked():self._contest_radio_rmks2=append_frequency(self._contest_radio_rmks2,freq)
+            if kind!='nyp' and self.radio_rmks2.isChecked():self._contest_radio_rmks2=append_frequency(self._contest_radio_rmks2,freq)
 
     def watch_screens(self):
         for screen in QApplication.screens():
@@ -554,7 +556,7 @@ class Window(QMainWindow):
         bm.addWidget(band_label,0,0);bm.addWidget(mode_label,0,1)
         self.e_band=QComboBox();self.e_band.setEditable(True);self.e_band.addItems(['0.135','0.475','1.8','3.5','7','10','14','18','21','24','28','50','144','430','1200','2400','5600','10000'])
         mode_host=QWidget();mode_row=QHBoxLayout(mode_host);mode_row.setContentsMargins(0,0,0,0);mode_row.setSpacing(6)
-        self.e_mode=QComboBox();self.e_mode.setEditable(True);self.e_mode.addItems(['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV'])
+        self.e_mode=QComboBox();self.e_mode.setEditable(True);self.e_mode.addItems(['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV','D-STAR'])
         self.e_sub_on=QCheckBox('Sub');self.e_sub=QComboBox();self.e_sub.setEditable(True);self.e_sub.setPlaceholderText('Sub');self.e_sub.hide()
         mode_row.addWidget(self.e_mode,55);mode_row.addWidget(self.e_sub_on,0);mode_row.addWidget(self.e_sub,45)
         self.e_band.setStyleSheet('font-size:17px; min-height:30px;');self.e_mode.setStyleSheet('font-size:17px; min-height:30px;');self.e_sub.setStyleSheet('font-size:17px; min-height:30px;')
@@ -923,7 +925,7 @@ class Window(QMainWindow):
         grid=QGridLayout(station);grid.setContentsMargins(8,8,8,8);grid.setHorizontalSpacing(8);grid.setVerticalSpacing(4)
         self.c_own=QLineEdit();self.c_name=QLineEdit();self.c_name.setPlaceholderText('例：AADX')
         grid.addWidget(QLabel('自局コールサイン（/ 含む）'),0,0)
-        grid.addWidget(QLabel('コンテスト英名'),0,1,1,2)
+        self.c_name_label=QLabel('コンテスト英名');grid.addWidget(self.c_name_label,0,1,1,2)
         c_path_head=QWidget();c_path_head_row=QHBoxLayout(c_path_head);c_path_head_row.setContentsMargins(0,0,0,0);c_path_head_row.setSpacing(6);c_path_head_row.addWidget(self._log_path_heading(),1)
         self.c_show_current_log_button=QPushButton('全件表示');self.c_show_current_log_button.setObjectName('compactBlue');self.c_show_current_log_button.setFixedHeight(21);self.c_show_current_log_button.setToolTip('現在の自局コールとコンテストログを「ログ検索・編集」へ渡し、全件を表示します。');self.c_show_current_log_button.clicked.connect(lambda:self.open_current_log_search(True));c_path_head_row.addWidget(self.c_show_current_log_button,0,Qt.AlignmentFlag.AlignVCenter);grid.addWidget(c_path_head,0,3)
         grid.addWidget(self.c_own,1,0);grid.addWidget(self.c_name,1,1)
@@ -937,7 +939,7 @@ class Window(QMainWindow):
         left=QVBoxLayout();split.addLayout(left,5)
         common=QGroupBox('共通設定');self.contest_common=common;cg=QGridLayout(common)
         self.c_band=QComboBox();self.c_band.setEditable(True);self.c_band.addItems(['0.135','0.475','1.8','3.5','7','10','14','18','21','24','28','50','144','430','1200','2400','5600','10000'])
-        self.c_mode=QComboBox();self.c_mode.setEditable(True);self.c_mode.addItems(['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV'])
+        self.c_mode=QComboBox();self.c_mode.setEditable(True);self.c_mode.addItems(['SSB','FM','AM','CW','RTTY','FT8','FT4','FT2','SSTV','FreeDV','D-STAR'])
         self.c_my_qth=QLineEdit()
         cg.addWidget(QLabel('Band · MHz'),0,0);cg.addWidget(QLabel('Mode'),0,1);cg.addWidget(QLabel('My QTH'),0,2)
         cg.addWidget(self.c_band,1,0);cg.addWidget(self.c_mode,1,1);cg.addWidget(self.c_my_qth,1,2)
@@ -1011,7 +1013,7 @@ class Window(QMainWindow):
         self.c_band.currentTextChanged.connect(self.update_contest_band_counts)
         self.c_band.currentTextChanged.connect(self._contest_number_band_changed)
         self.c_limited.toggled.connect(self.contest_scope_changed)
-        self.c_date.textChanged.connect(lambda:self.update_contest_path() if self._active_workspace().get('type')=='contest' else None)
+        self.c_date.textChanged.connect(lambda:self.update_contest_path() if self._active_workspace().get('type') in ('contest','nyp') else None)
         self.setTabOrder(self.c_call,self.c_exchange)
         entry.setEnabled(False)
         # Same small-screen rule as the standard workspace: keep the compact
@@ -1035,20 +1037,20 @@ class Window(QMainWindow):
         return self.workspace_sessions[self.active_workspace_index]
 
     def _save_contest_own_exchange(self):
-        if self._workspace_loading or self._active_workspace().get('type')!='contest':return
+        if self._workspace_loading or self._active_workspace().get('type') not in ('contest','nyp'):return
         self.c_own_exchange.setText(machine_text(self.c_own_exchange.text(),upper=True))
         contest_number.remember(self._active_workspace(),self.c_band.currentText(),self.c_own_exchange.text())
         self._persist_workspace_quiet()
 
     def _contest_number_options_changed(self,*_args):
         self.c_number_per_band.setEnabled(self.c_number_increment.isChecked())
-        if self._workspace_loading or self._active_workspace().get('type')!='contest':return
+        if self._workspace_loading or self._active_workspace().get('type') not in ('contest','nyp'):return
         contest_number.configure(self._active_workspace(),self.c_band.currentText(),self.c_own_exchange.text(),
                                  self.c_number_increment.isChecked(),self.c_number_per_band.isChecked())
         self._persist_workspace_quiet()
 
     def _contest_number_band_changed(self,band):
-        if self._workspace_loading or self._active_workspace().get('type')!='contest':return
+        if self._workspace_loading or self._active_workspace().get('type') not in ('contest','nyp'):return
         value=contest_number.change_band(self._active_workspace(),self._contest_number_band,band,self.c_own_exchange.text())
         self._contest_number_band=band
         self.c_own_exchange.setText(value)
@@ -1108,7 +1110,7 @@ class Window(QMainWindow):
     def _active_own_text(self):
         kind=self._active_workspace().get('type')
         if kind=='rollcall':return self._active_workspace()['call']
-        if kind=='contest':return self.c_own.text() if hasattr(self,'c_own') else ''
+        if kind in ('contest','nyp'):return self.c_own.text() if hasattr(self,'c_own') else ''
         if kind=='easy':return self.e_own.text() if hasattr(self,'e_own') else ''
         if kind=='free':return self.f_own.text() if hasattr(self,'f_own') else ''
         return self.own.text() if hasattr(self,'own') else ''
@@ -1170,7 +1172,7 @@ class Window(QMainWindow):
         else:
             try:name=clean_contest_name(self.c_name.text())
             except ValueError:name=session.get('contest_name','')
-            if name:session['contest_name']=name
+            if name and is_nyp_log(name,session['event_ym'])==(session['type']=='nyp'):session['contest_name']=name
             contest_number.remember(session,self.c_band.currentText(),self.c_own_exchange.text())
             session.update(call=self.c_own.text().strip().upper(),band=self.c_band.currentText().strip(),
                 mode=self.c_mode.currentText().strip(),my_qth=self.c_my_qth.text(),limited=self.c_limited.isChecked(),
@@ -1220,6 +1222,8 @@ class Window(QMainWindow):
                 self._update_current_log_buttons()
             else:
                 self.page_stack.setCurrentWidget(self.contest_scroll)
+                self._set_nyp_mode(session)
+                self.c_status.clear()
                 self.c_own.setText(session.get('call',''));self.c_name.setText(session.get('contest_name',''))
                 self.c_band.setCurrentText(session.get('band','7'));self.c_mode.setCurrentText(session.get('mode','SSB'));self.c_my_qth.setText(session.get('my_qth',''))
                 self.c_own_exchange.setText(session.get('own_exchange',''));self._contest_radio_rmks2=''
@@ -1279,13 +1283,17 @@ class Window(QMainWindow):
         a_easy=menu.addAction('EASYタブを追加');a_easy.triggered.connect(self._add_easy_workspace);a_easy.setEnabled(self._easy_workspace_count()<MAX_EASY)
         a_free=menu.addAction('フリラタブを追加…');a_free.triggered.connect(self._add_free_workspace);a_free.setEnabled(self._free_workspace_count()<MAX_FREE)
         a_contest=menu.addAction('コンテストタブを追加…');a_contest.triggered.connect(self._add_contest_workspace)
+        party=menu.addAction('NYP（QSOパーティ）タブを追加…')
+        party.triggered.connect(self._add_nyp_workspace)
         roll=menu.addAction('ロールコールタブを追加…')
         roll.triggered.connect(self._add_rollcall_workspace)
         roll.setEnabled(sum(s['type']=='rollcall' for s in self.workspace_sessions)<MAX_ROLLCALL)
         if self.recent_workspace_sessions:
             recent=menu.addMenu('最近閉じたタブ20件')
             for position,session in enumerate(self.recent_workspace_sessions):
-                if session.get('type')=='contest':
+                if session.get('type')=='nyp':
+                    label=f'NYP 2027 - {session.get("call","")}（QSOパーティ）'
+                elif session.get('type')=='contest':
                     ym=session.get('event_ym','');ym_text=(ym[:4]+'/'+ym[4:]) if len(ym)==6 else ym
                     label=f'{session_title(session)} {ym_text} - {session.get("call","")}（コンテスト）'
                 else:
@@ -1437,6 +1445,54 @@ class Window(QMainWindow):
         self._load_workspace(self.active_workspace_index)
         self._persist_workspace_quiet()
 
+    def _open_nyp(self,session):
+        for index,other in enumerate(self.workspace_sessions):
+            if other['type']=='nyp' and other['call']==session['call'] and other['contest_name']==session['contest_name']:
+                self.session_tabs.setCurrentIndex(index)
+                return True
+        if sum(s['type']=='nyp' for s in self.workspace_sessions)>=MAX_NYP:
+            QMessageBox.information(self,'NYP','NYPタブは最大6個までです。')
+            return False
+        self._save_active_workspace_state()
+        self.workspace_sessions.append(session)
+        self.active_workspace_index=len(self.workspace_sessions)-1
+        self._rebuild_session_tabs()
+        self._load_workspace(self.active_workspace_index)
+        self._persist_workspace_quiet()
+        return True
+
+    def _add_nyp_workspace(self):
+        base=self._inherit_workspace_values()
+        dialog=QDialog(self)
+        dialog.setWindowTitle('NYP（QSOパーティ）タブを追加')
+        layout=QGridLayout(dialog)
+        layout.addWidget(QLabel('第80回 QSOパーティ　2027年1月2日 09:00 ～ 7日 21:00 JST'),0,0,1,2)
+        call=QLineEdit(base['call'])
+        name=QLineEdit()
+        name.setPlaceholderText('通称・イニシャル可。あとで入力できます')
+        qth=QLineEdit(base['my_qth'])
+        for row,(label,widget) in enumerate((('自局コールサイン',call),('自分の名前',name),('MY QTH',qth)),1):
+            layout.addWidget(QLabel(label),row,0)
+            layout.addWidget(widget,row,1)
+        layout.addWidget(QLabel('異なる20局の達成状況と100周年の交信数を別々に集計します。'),4,0,1,2)
+        buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons,5,0,1,2)
+        while dialog.exec()==QDialog.DialogCode.Accepted:
+            try:
+                from remarks_sections import validate_component
+                station=validate_station(call.text(),'NYP202701')
+                sent=machine_text(name.text(),upper=True)
+                validate_component(sent,'自分の名前')
+            except ValueError as exc:
+                QMessageBox.warning(dialog,'入力確認',str(exc))
+                continue
+            session=contest_session('NYP','202701',station,base['band'],base['mode'],qth.text())
+            session['own_exchange']=sent
+            self._open_nyp(session)
+            return
+
     def _add_contest_workspace(self):
         _,contest_count=self._workspace_counts()
         if contest_count>=MAX_CONTEST:
@@ -1446,9 +1502,6 @@ class Window(QMainWindow):
         layout.addWidget(QLabel('自局コールサイン'),0,0);layout.addWidget(call,0,1)
         layout.addWidget(QLabel('コンテスト英名'),1,0);layout.addWidget(name,1,1)
         layout.addWidget(QLabel('対象年月（YYYYMM）'),2,0);layout.addWidget(ym,2,1)
-        preset=QPushButton('NYP 2027（QSOパーティ・100周年）をセット')
-        preset.setAutoDefault(False);layout.addWidget(preset,4,0,1,2)
-        preset.clicked.connect(lambda:(name.setText('NYP'),ym.setText('202701')))
         buttons=QDialogButtonBox(QDialogButtonBox.StandardButton.Ok|QDialogButtonBox.StandardButton.Cancel);buttons.accepted.connect(dialog.accept);buttons.rejected.connect(dialog.reject);layout.addWidget(buttons,3,0,1,2)
         while True:
             if dialog.exec()!=QDialog.DialogCode.Accepted:return
@@ -1458,6 +1511,9 @@ class Window(QMainWindow):
                 QMessageBox.warning(dialog,'入力確認',str(e));continue
             break
         session=contest_session(contest_name,event_ym,station,'7','SSB',base['my_qth'])
+        if session['type']=='nyp':
+            self._open_nyp(session)
+            return
         self.workspace_sessions.append(session);self.active_workspace_index=len(self.workspace_sessions)-1
         self._rebuild_session_tabs();self._load_workspace(self.active_workspace_index);self._persist_workspace_quiet()
 
@@ -1495,6 +1551,11 @@ class Window(QMainWindow):
         elif candidate.get('type')=='rollcall':
             self._open_rollcall(candidate)
             return
+        elif candidate.get('type')=='nyp':
+            if self._open_nyp(candidate):
+                self.recent_workspace_sessions.pop(position)
+                self._persist_workspace_quiet()
+            return
         elif candidate.get('type')=='contest':
             if contest_count>=MAX_CONTEST:
                 self._show_workspace_limit_message('contest');return
@@ -1505,7 +1566,7 @@ class Window(QMainWindow):
     def _persist_workspace_quiet(self):
         try:self.persist_settings()
         except (StorageError,OSError,ValueError) as e:
-            kind=self._active_workspace().get('type');target=self.rollcall.status if kind=='rollcall' else self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
+            kind=self._active_workspace().get('type');target=self.rollcall.status if kind=='rollcall' else self.c_status if kind in ('contest','nyp') else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
             target.setText('タブ状態の保存に失敗しました: '+str(e))
 
     def _country_hint(self,call):
@@ -1520,6 +1581,10 @@ class Window(QMainWindow):
             event_ym=clean_event_ym(self._active_workspace().get('event_ym',now_jst().strftime('%Y%m')))
         except ValueError as e:
             QMessageBox.warning(self,'自局・コンテスト設定',str(e));return False
+        if is_nyp_log(name,event_ym) and self._active_workspace()['type']!='nyp':
+            self.c_name.setText(self._active_workspace()['contest_name'])
+            QMessageBox.information(self,'NYP','「＋タブ」からNYP（QSOパーティ）を追加してください。')
+            return False
         old=self._active_workspace().get('contest_name','')
         if old and old!=name:
             try:old_path=self.repo.path_for(call,contest_suffix(old,event_ym),self.c_date.text() or now_jst().strftime('%Y-%m-%d'))
@@ -1538,12 +1603,16 @@ class Window(QMainWindow):
         session.update(call=call,contest_name=name,event_ym=event_ym,band=self.c_band.currentText().strip(),mode=self.c_mode.currentText().strip(),my_qth=self.c_my_qth.text())
         self._set_nyp_mode(session)
         self.station=(call,contest_suffix(name,event_ym));self.contest_entry.setEnabled(True)
-        self.session_tabs.setTabText(self.active_workspace_index,name);self.reload_contest_logs();self.c_call.setFocus()
+        self.session_tabs.setTabText(self.active_workspace_index,session_title(session));self.reload_contest_logs();self.c_call.setFocus()
         if save_now:self._persist_workspace_quiet()
         return True
 
     def _set_nyp_mode(self,session):
-        active=session['contest_name'].upper() in ('NYP','NYP2027') and session['event_ym']=='202701'
+        active=session['type']=='nyp'
+        self.contest_stationbox.setTitle('NYP 2027（QSOパーティ）' if active else '自局・コンテストログ')
+        self.c_name_label.setText('NYPログ名' if active else 'コンテスト英名')
+        self.c_name.setReadOnly(active)
+        self.c_show_current_log_button.setToolTip('現在のNYPログを検索・編集で開きます。' if active else '現在のコンテストログを検索・編集で開きます。')
         self.nyp_counts=nyp.Count([]) if active else None
         self.nyp_status.setVisible(active)
         for widget in (self.c_number_increment,self.c_number_per_band):
@@ -1575,7 +1644,7 @@ class Window(QMainWindow):
         self._activate_contest_station(True)
 
     def update_contest_path(self):
-        if self._active_workspace().get('type')!='contest' or not self.station:return
+        if self._active_workspace().get('type') not in ('contest','nyp') or not self.station:return
         try:
             date=self.c_date.text().strip() or now_jst().strftime('%Y-%m-%d');path=self.repo.path_for(*self.station,date)
             if path not in self.sessions:self.sessions[path]=self.repo.open(path)
@@ -1584,7 +1653,7 @@ class Window(QMainWindow):
         self._update_current_log_buttons()
 
     def reload_contest_logs(self):
-        if self._active_workspace().get('type')!='contest' or not self.station:return
+        if self._active_workspace().get('type') not in ('contest','nyp') or not self.station:return
         try:
             self.repo.recover();self.sessions={}
             current_date=self.c_date.text().strip() or now_jst().strftime('%Y-%m-%d');current_path=self.repo.path_for(*self.station,current_date)
@@ -1603,7 +1672,7 @@ class Window(QMainWindow):
             return
         current=(self.c_band.currentText().strip() if hasattr(self,'c_band') else '')
         counts={}
-        if self._active_workspace().get('type')=='contest' and self.station:
+        if self._active_workspace().get('type') in ('contest','nyp') and self.station:
             for owner,row in self.rows:
                 if owner!=self.station:
                     continue
@@ -1625,7 +1694,7 @@ class Window(QMainWindow):
         ordered=[band for band in sorted(counts,key=sort_key) if counts[band]>0 or band==current]
         parts=[band_badge(band,counts[band]) for band in ordered]
         body='&nbsp;&nbsp;'.join(parts) if parts else '交信なし'
-        if self.nyp_counts is not None and self._active_workspace().get('type')=='contest' and self.station:
+        if self.nyp_counts is not None and self._active_workspace().get('type') in ('contest','nyp') and self.station:
             self.nyp_counts=nyp.Count(nyp.entry(q) for owner,q in self.rows if owner==self.station)
             self._nyp_hint()
         self.c_band_counts.setText(body+'&nbsp;&nbsp;｜&nbsp;&nbsp;'+total_badge(total))
@@ -1633,10 +1702,10 @@ class Window(QMainWindow):
     def contest_mode_changed(self,mode):
         value=default_rst(mode) or ''
         self.c_sent.setText(value);self.c_received.setText(value)
-        if not self._workspace_loading and self._active_workspace().get('type')=='contest':self._active_workspace()['mode']=self.c_mode.currentText().strip()
+        if not self._workspace_loading and self._active_workspace().get('type') in ('contest','nyp'):self._active_workspace()['mode']=self.c_mode.currentText().strip()
 
     def contest_start_qso(self):
-        if self._active_workspace().get('type')!='contest':return
+        if self._active_workspace().get('type') not in ('contest','nyp'):return
         call=normalize_callsign(self.c_call.text())
         if not call:self.c_call.setFocus();return
         new_call=call!=self._contest_prepared_call
@@ -1649,7 +1718,7 @@ class Window(QMainWindow):
             hint=self._country_hint(call)
             if hint:self.c_entry_country=hint['country'];country_note=' 国名は参照DBから記録します。'
         except (StorageError,OSError) as e:country_note=' 国名補助: '+str(e)
-        self._apply_radio_autoset('contest')
+        self._apply_radio_autoset(self._active_workspace()['type'])
         self.update_contest_path();self.contest_search();self.c_exchange.setFocus();self.c_exchange.selectAll()
         self.c_status.setText(call+' をセットしました。'+('相手の名前' if self.nyp_counts is not None else 'コンテストナンバー')+'を入力してRETURN。'+country_note)
 
@@ -1661,7 +1730,7 @@ class Window(QMainWindow):
         return call+f' *　過去交信 {count}件'
 
     def _contest_scope_status_text(self):
-        if self._active_workspace().get('type')!='contest' or not self.station:
+        if self._active_workspace().get('type') not in ('contest','nyp') or not self.station:
             return ''
         limited=bool(self.c_limited.isChecked())
         if limited:
@@ -1671,6 +1740,8 @@ class Window(QMainWindow):
                 ident=file_identity(path)
                 if ident and ident[1].split('/',1)[0]==self.station[0].split('/',1)[0] and ident[2]==self.station[1]:
                     issues+=len(session.log.issues)
+            if self.nyp_counts is not None:
+                return f'選択中のNYPログ：{count}交信 ／ 要確認行{issues}件。'
             return f'選択中のコンテストログ：{count}交信 ／ 要確認行{issues}件。'
         issues=sum(len(session.log.issues) for session in self.sessions.values())
         return f'{self.station[0]} 全ログ：{len(self.rows)}交信 ／ 要確認行{issues}件。'
@@ -1683,7 +1754,7 @@ class Window(QMainWindow):
         self.contest_search();self._update_contest_scope_status()
 
     def contest_search(self):
-        if self._active_workspace().get('type')!='contest' or not self.station:return
+        if self._active_workspace().get('type') not in ('contest','nyp') or not self.station:return
         if not self._refresh_amateur_history():return
         call=self.c_call.text().strip().upper();base=call.split('/',1)[0] if call else ''
         def same(value):
@@ -1695,7 +1766,7 @@ class Window(QMainWindow):
             values=[row.call,row.date+' '+row.time,row.band,row.mode,row.sent+' / '+row.received,row.remarks]
             for j,value in enumerate(values):self.c_table.setItem(i,j,QTableWidgetItem(value))
         self.c_summary.setText(self._history_summary_html(base,len(candidates)) if call else self._history_summary_html('',0))
-        self.c_more.setText('他 '+str(len(candidates)-len(visible))+'件' if len(candidates)>len(visible) else '選択中のコンテストログを表示しています')
+        self.c_more.setText('他 '+str(len(candidates)-len(visible))+'件' if len(candidates)>len(visible) else ('選択中のNYPログを表示しています' if self.nyp_counts is not None else '選択中のコンテストログを表示しています'))
 
     def _confirm_record_time(self,qso):
         now=now_jst()
@@ -1718,7 +1789,7 @@ class Window(QMainWindow):
         return choice['value']
 
     def contest_record(self):
-        if self._active_workspace().get('type')!='contest':return
+        if self._active_workspace().get('type') not in ('contest','nyp'):return
         if not self.c_call.text().strip():self.c_call.setFocus();return
         if not self.station and not self._activate_contest_station(False):return
         if not self.c_date.text().strip() or not self.c_time.text().strip():
@@ -1732,8 +1803,8 @@ class Window(QMainWindow):
                 raise ValueError('NYPは送信・受信レポートを入力してください。')
             if self.nyp_counts is not None and (not self.c_own_exchange.text().strip() or not self.c_exchange.text().strip()):
                 raise ValueError('NYPは自分と相手の名前（通称・イニシャル可）を入力してください。')
-            validate_component(self.c_own_exchange.text(),'自分のコンテストナンバー')
-            validate_component(self.c_exchange.text(),'相手のコンテストナンバー')
+            validate_component(self.c_own_exchange.text(),'自分の名前' if self.nyp_counts is not None else '自分のコンテストナンバー')
+            validate_component(self.c_exchange.text(),'相手の名前' if self.nyp_counts is not None else '相手のコンテストナンバー')
             own_number=self.c_own_exchange.text().strip()
             frequency=self._contest_radio_rmks2
             rmks2=own_number+(' ' if own_number and frequency else '')+frequency
@@ -1777,7 +1848,7 @@ class Window(QMainWindow):
     def tick(self):self.clock.setText(now_jst().strftime('%Y-%m-%d %H:%M:%S JST'))
     def _visible_status(self):
         kind=self._active_workspace().get('type')
-        return self.rollcall.status if kind=='rollcall' else self.c_status if kind=='contest' else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
+        return self.rollcall.status if kind=='rollcall' else self.c_status if kind in ('contest','nyp') else self.f_status if kind=='free' else self.e_status if kind=='easy' else self.status
     def menus(self):
         self.menu_refs=[];self.action_refs=[];self.submenu_actions=[]
         tool_groups={
@@ -2039,7 +2110,7 @@ class Window(QMainWindow):
         self.blacklist_ack=signature
     def _current_log_target(self,contest=False):
         if contest:
-            if self._active_workspace().get('type')!='contest' or not self.station or not self.c_own.text().strip():return None
+            if self._active_workspace().get('type') not in ('contest','nyp') or not self.station or not self.c_own.text().strip():return None
             date=self.c_date.text().strip() or now_jst().strftime('%Y-%m-%d')
         else:
             kind=self._active_workspace().get('type')
@@ -2236,7 +2307,7 @@ class Window(QMainWindow):
     def open_search(self):
         from search_ui import SearchDialog
         kind=self._active_workspace().get('type')
-        own=(self.station[0] if self.station else self._active_own_text()) if kind in ('standard','easy','contest','rollcall') else ''
+        own=(self.station[0] if self.station else self._active_own_text()) if kind in ('standard','easy','contest','nyp','rollcall') else ''
         dialog=SearchDialog(self.repo,own,self)
         dialog.logs_changed.connect(self.reload_logs)
         dialog.exec()
@@ -2318,7 +2389,7 @@ class Window(QMainWindow):
     def reload_logs(self):
         kind=self._active_workspace().get('type')
         if kind=='rollcall':self.rollcall.reload();return
-        if kind=='contest':self.reload_contest_logs();return
+        if kind in ('contest','nyp'):self.reload_contest_logs();return
         if kind=='easy':self.reload_easy_logs();return
         if kind=='free':self.reload_free_logs();return
         if not self.station:return

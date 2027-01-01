@@ -12,6 +12,10 @@ for parent,children in {
     for child in children.split(','):MODES[child]=(parent,child)
 
 
+# Keep the operator's spelling in APP_PSLOG_MODE, emit the ADIF submode DSTAR.
+MODES['D-STAR']=MODES['DSTAR']
+
+
 def mapping(value):
     key=value.strip().upper()
     if key in MODES:return MODES[key]

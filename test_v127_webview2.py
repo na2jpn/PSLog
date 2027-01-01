@@ -3,6 +3,7 @@ import ctypes as c
 import hashlib
 import json
 import os
+from time import monotonic
 import unittest
 from unittest.mock import patch
 from uuid import UUID
@@ -97,7 +98,11 @@ class BrowserTests(unittest.TestCase):
         dialog = self.dialog()
         with patch.object(host,'load_runtime',side_effect=OSError()):
             dialog.open()
-            QTest.qWait(50)
+            # The missing-runtime signal is queued. Wait for its UI response
+            # even when earlier GUI tests have left events to process.
+            deadline = monotonic() + 2
+            while not dialog.install.isVisible() and monotonic() < deadline:
+                QTest.qWait(10)
             self.assertTrue(dialog.install.isVisible())
             self.assertFalse(dialog.start.isEnabled())
             dialog.reject()
